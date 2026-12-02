@@ -173,33 +173,64 @@ body {
     cursor: pointer;
 }
 
-/* Silky GPU-Accelerated Category Hide/Show Transitions */
 .search-categories {
     display: flex;
-    gap: 8px;
-    padding: 8px 12px 12px;
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
     overflow-x: auto;
-    background: #fff;
-    position: relative;
-    z-index: 1;
-    pointer-events: auto;
-    will-change: transform, opacity;
-    transform: translate3d(0, 0, 0);
-    opacity: 1;
-    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.search-header-container.scrolled .search-categories {
-    transform: translate3d(0, -100%, 0);
-    opacity: 0;
-    pointer-events: none;
+.search-footer {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    min-height: calc(60px + env(safe-area-inset-bottom));
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border-top: 1px solid #f0f2f5;
+    z-index: 100;
+}
+
+.app.search-active .search-footer {
+    display: flex;
+}
+
+.app.search-active .bottom-nav {
+    display: none;
+}
+
+.search-footer-back {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: #f0f2f5;
+    color: #111;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.search-footer-back svg {
+    width: 22px;
+    height: 22px;
 }
 
 /* Search Bar Focus Mode: Only Header Visible */
 .app.search-focused .search-categories,
 .app.search-focused #searchContent,
 .app.search-focused .bottom-nav,
+.app.search-focused .search-footer,
 .app.search-focused .search-grid-btn {
     display: none !important;
 }
@@ -209,7 +240,8 @@ body {
 }
 
 .category-pill {
-    padding: 8px 18px;
+    flex: 0 0 auto;
+    padding: 8px 14px;
     border-radius: 20px;
     font-size: 13.5px;
     font-weight: 600;
@@ -440,7 +472,7 @@ body {
     flex: 0 0 100%;
     width: 100%;
     min-width: 100%;
-    padding: 12px 12px calc(88px + env(safe-area-inset-bottom));
+    padding: 12px 6px calc(88px + env(safe-area-inset-bottom));
     /* Ensures profile hero always scrolls smoothly up to dock the sticky tabs, even with few/no posts */
     min-height: calc(100vh - 106px - env(safe-area-inset-top));
     min-height: calc(100svh - 106px - env(safe-area-inset-top));
@@ -470,10 +502,10 @@ body {
 }
 
 #searchContent {
-    padding-top: calc(115px + env(safe-area-inset-top)); 
-    padding-left: 12px;
-    padding-right: 12px;
-    padding-bottom: calc(85px + env(safe-area-inset-bottom));
+    padding-top: calc(72px + env(safe-area-inset-top));
+    padding-left: 6px;
+    padding-right: 6px;
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
 }
 
 #profileContent {
@@ -486,8 +518,8 @@ body {
 .feed-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 10px;
-    row-gap: 16px;
+    column-gap: 8px;
+    row-gap: 14px;
 }
 
 .feed-card {
@@ -779,13 +811,6 @@ svg.icon-outline, svg.icon-filled {
             </svg>
         </button>
     </div>
-    <div class="search-categories">
-        <button class="category-pill active">All</button>
-        <button class="category-pill">Music</button>
-        <button class="category-pill">Materials</button>
-        <button class="category-pill">Videos</button>
-        <button class="category-pill">Programs</button>
-    </div>
 </div>
 
 <!-- ==========================================
@@ -1016,6 +1041,22 @@ svg.icon-outline, svg.icon-filled {
 
     <!-- End of Feed Indicator -->
 </div>
+
+<footer class="search-footer" id="searchFooter" aria-label="Search categories and navigation">
+    <div class="search-categories" aria-label="Search categories">
+        <button class="category-pill active" aria-pressed="true">All</button>
+        <button class="category-pill" aria-pressed="false">Music</button>
+        <button class="category-pill" aria-pressed="false">Materials</button>
+        <button class="category-pill" aria-pressed="false">Videos</button>
+        <button class="category-pill" aria-pressed="false">Programs</button>
+    </div>
+    <button class="search-footer-back" id="searchFooterBackBtn" type="button" aria-label="Back to Home">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5"/>
+            <path d="m12 19-7-7 7-7"/>
+        </svg>
+    </button>
+</footer>
 
 <!-- ==========================================
      CREATE & CHAT PLACEHOLDERS
@@ -1426,6 +1467,8 @@ const viewContainers = [
 
 const searchInput = document.getElementById("searchInput");
 const searchBackBtn = document.getElementById("searchBackBtn");
+const searchFooterBackBtn = document.getElementById("searchFooterBackBtn");
+const categoryPills = [...document.querySelectorAll(".search-footer .category-pill")];
 
 // ==========================================
 // LOCAL STORAGE SCROLL PERSISTENCE
@@ -1493,6 +1536,20 @@ function exitSearchFocus() {
 
 searchInput.addEventListener("focus", enterSearchFocus);
 searchBackBtn.addEventListener("click", exitSearchFocus);
+searchFooterBackBtn.addEventListener("click", () => {
+    updateActive(0);
+    updateCapsulePosition();
+});
+
+categoryPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+        categoryPills.forEach((category) => {
+            const isActive = category === pill;
+            category.classList.toggle("active", isActive);
+            category.setAttribute("aria-pressed", String(isActive));
+        });
+    });
+});
 
 // ==========================================
 // PROFILE CATEGORY TABS & TIKTOK-STYLE SWIPE
@@ -1706,6 +1763,7 @@ function updateActive(index, isInitial = false) {
     homeHeader.style.display = activeIndex === 0 ? "flex" : "none";
     searchHeader.style.display = activeIndex === 1 ? "block" : "none";
     profileHeader.style.display = activeIndex === 4 ? "flex" : "none";
+    appRoot.classList.toggle("search-active", activeIndex === 1);
 
     const savedY = Number(scrollPositions[activeIndex]) || 0;
     window.scrollTo(0, savedY);
