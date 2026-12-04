@@ -799,14 +799,18 @@ svg.icon-outline, svg.icon-filled {
     display: none;
 }
 
+.sidebar-menu-wrap {
+    display: none;
+}
+
 @media (min-width: 1024px) {
     body {
         display: grid;
-        grid-template-columns: repeat(9, minmax(0, 1fr));
+        grid-template-columns: repeat(18, minmax(0, 1fr));
     }
 
     .app {
-        grid-column: 3 / span 4;
+        grid-column: 5 / span 7;
         max-width: none;
         margin: 0;
     }
@@ -818,7 +822,7 @@ svg.icon-outline, svg.icon-filled {
     .bottom-nav {
         left: 22.222222vw;
         transform: none;
-        width: 44.444444vw;
+        width: 38.888889vw;
         max-width: none;
     }
 
@@ -839,6 +843,11 @@ svg.icon-outline, svg.icon-filled {
     .search-top-row {
         height: calc(76px + env(safe-area-inset-top));
         padding-top: calc(16px + env(safe-area-inset-top));
+    }
+
+    .search-footer {
+        height: 80px;
+        padding: 16px 18px;
     }
 
     .profile-tabs {
@@ -866,7 +875,6 @@ svg.icon-outline, svg.icon-filled {
         align-items: stretch;
         justify-content: flex-start;
         gap: 8px;
-        border-right: 1px solid #f0f2f5;
     }
 
     .sidebar-brand {
@@ -875,7 +883,7 @@ svg.icon-outline, svg.icon-filled {
         gap: 10px;
         height: 60px;
         flex: 0 0 60px;
-        margin-bottom: 20px;
+        margin-bottom: 28px;
     }
 
     .sidebar-brand img {
@@ -908,15 +916,50 @@ svg.icon-outline, svg.icon-filled {
     }
 
     .nav-item:not(.active):hover {
-        background: #f7f7f7;
+        background: transparent;
     }
 
     .nav-item.active {
+        background: transparent;
+    }
+
+    .nav-item.active::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 18px;
+        bottom: 0;
+        left: 6px;
+        border-radius: 12px;
         background: #f0f2f5;
+        z-index: -1;
+    }
+
+    .bottom-nav:not(.sidebar-collapsed) .nav-item.active::before {
+        left: 0;
+        right: 24px;
+    }
+
+    .nav-item:not(.active):hover::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 18px;
+        bottom: 0;
+        left: 6px;
+        border-radius: 12px;
+        background: #f7f7f7;
+        z-index: -1;
     }
 
     .nav-label {
         display: inline-block;
+    }
+
+    .sidebar-menu-wrap {
+        display: flex;
+        margin-top: auto;
+        position: relative;
     }
 
     .sidebar-menu {
@@ -925,14 +968,90 @@ svg.icon-outline, svg.icon-filled {
         gap: 14px;
         width: 100%;
         height: 48px;
-        flex: 0 0 48px;
-        margin-top: auto;
         padding: 0 12px;
         border-radius: 12px;
+        border: 0;
+        background: transparent;
         color: #111;
         font: inherit;
         font-size: 15px;
         font-weight: 700;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .sidebar-menu:hover {
+        background: #f7f7f7;
+    }
+
+    .sidebar-menu svg {
+        flex: 0 0 28px;
+    }
+
+    .sidebar-menu-panel {
+        display: none;
+        position: absolute;
+        left: 0;
+        bottom: calc(100% + 10px);
+        width: min(260px, calc(22.222222vw - 36px));
+        padding: 8px;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+        z-index: 200;
+    }
+
+    .sidebar-menu-panel.open {
+        display: block;
+    }
+
+    .sidebar-menu-option {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: #111;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    button.sidebar-menu-option {
+        cursor: pointer;
+    }
+
+    button.sidebar-menu-option:hover {
+        background: #f5f5f5;
+    }
+
+    .sidebar-menu-option svg {
+        width: 20px;
+        height: 20px;
+        flex: 0 0 20px;
+    }
+
+    .bottom-nav.sidebar-collapsed .sidebar-brand > span,
+    .bottom-nav.sidebar-collapsed .nav-item > .nav-label,
+    .bottom-nav.sidebar-collapsed .sidebar-menu > span {
+        display: none;
+    }
+
+    .bottom-nav.sidebar-collapsed .nav-item.active::before {
+        right: auto;
+        left: 2px;
+        width: 48px;
+    }
+
+    .bottom-nav.sidebar-collapsed .nav-item:not(.active):hover::before {
+        right: auto;
+        left: 0;
+        width: 48px;
     }
 
     .app.search-active .bottom-nav,
@@ -1631,11 +1750,38 @@ svg.icon-outline, svg.icon-filled {
         <span class="nav-label">Profile</span>
     </button>
 
-    <div class="sidebar-menu">
-        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M4 6h16M4 12h16M4 18h16"/>
-        </svg>
-        <span>Menu</span>
+    <div class="sidebar-menu-wrap">
+        <button class="sidebar-menu" id="sidebarMenuButton" type="button" aria-expanded="false" aria-controls="sidebarMenuPanel">
+            <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+            <span>Menu</span>
+        </button>
+        <div class="sidebar-menu-panel" id="sidebarMenuPanel">
+            <div class="sidebar-menu-option">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 17l5-5-5-5"/>
+                    <path d="M15 12H3"/>
+                    <path d="M12 3h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6"/>
+                </svg>
+                <span>Logout</span>
+            </div>
+            <button class="sidebar-menu-option" id="sidebarCollapseButton" type="button">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                    <path d="M9 3v18"/>
+                    <path d="m16 15-3-3 3-3"/>
+                </svg>
+                <span id="sidebarCollapseLabel">Collapse sidebar</span>
+            </button>
+            <div class="sidebar-menu-option">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 18c0 2.21 1.79 4 4 4h8c2.21 0 4-1.79 4-4v-8c0-4.42-3.58-8-8-8H8C5.79 2 4 3.79 4 6z"/>
+                    <path d="M20 11c0-1.66-1.34-3-3-3h-.6c-.37 0-.56 0-.71-.02-.86-.14-1.53-.81-1.67-1.67C14 6.16 14 5.97 14 5.6V5c0-1.66-1.34-3-3-3"/>
+                </svg>
+                <span>Newsroom</span>
+            </div>
+        </div>
     </div>
 
 </nav>
@@ -1647,6 +1793,35 @@ const appRoot = document.getElementById("appRoot");
 const nav = document.getElementById("bottomNav");
 const capsule = document.getElementById("activeCapsule");
 const items = [...document.querySelectorAll(".nav-item")];
+const sidebarMenuButton = document.getElementById("sidebarMenuButton");
+const sidebarMenuPanel = document.getElementById("sidebarMenuPanel");
+const sidebarCollapseButton = document.getElementById("sidebarCollapseButton");
+const sidebarCollapseLabel = document.getElementById("sidebarCollapseLabel");
+
+function setSidebarMenuOpen(isOpen) {
+    sidebarMenuPanel.classList.toggle("open", isOpen);
+    sidebarMenuButton.setAttribute("aria-expanded", String(isOpen));
+}
+
+sidebarMenuButton.addEventListener("click", () => {
+    setSidebarMenuOpen(!sidebarMenuPanel.classList.contains("open"));
+});
+
+sidebarCollapseButton.addEventListener("click", () => {
+    const isCollapsed = nav.classList.toggle("sidebar-collapsed");
+    sidebarCollapseLabel.textContent = isCollapsed ? "Expand sidebar" : "Collapse sidebar";
+    setSidebarMenuOpen(false);
+});
+
+document.addEventListener("click", (event) => {
+    if (!sidebarMenuPanel.contains(event.target) && !sidebarMenuButton.contains(event.target)) {
+        setSidebarMenuOpen(false);
+    }
+});
+
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setSidebarMenuOpen(false);
+});
 
 const homeHeader = document.getElementById("homeHeader");
 const searchHeader = document.getElementById("searchHeader");
