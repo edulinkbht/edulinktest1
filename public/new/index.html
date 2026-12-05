@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sherig — Minimalist Capsule Navigation & Voice Wave Composer</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Merriweather', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Load Merriweather & Inter Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Merriweather:wght@300;400;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* Strictly eliminate any browser focus ring, black outline, or active border flash */
+    header button,
+    header button:focus,
+    header button:focus-visible,
+    header button:active,
+    header button:hover,
+    #bottom-dock button,
+    #bottom-dock button:focus,
+    #bottom-dock button:focus-visible,
+    #bottom-dock button:active,
+    #bottom-dock button:hover,
+    #chat-input,
+    #chat-input:focus,
+    #chat-input:focus-visible,
+    #chat-input:active {
+      outline: none !important;
+      outline-width: 0 !important;
+      outline-color: transparent !important;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+
+    button::-moz-focus-inner {
+      border: 0 !important;
+      outline: none !important;
+    }
+
+    /* Inner capsule buttons never show any box-shadow or border on press/focus */
+    nav button,
+    nav button:focus,
+    nav button:focus-visible,
+    nav button:active,
+    #plus-popover button,
+    #plus-popover button:focus,
+    #plus-popover button:focus-visible,
+    #plus-popover button:active,
+    #attach-popover button,
+    #attach-popover button:focus,
+    #attach-popover button:focus-visible,
+    #attach-popover button:active,
+    #mode-slider button,
+    #mode-slider button:focus,
+    #mode-slider button:focus-visible,
+    #mode-slider button:active,
+    #chat-input,
+    #chat-input:focus {
+      box-shadow: none !important;
+    }
+
+    /* Subtle custom scrollbar for multiline input and large transcript */
+    #chat-input::-webkit-scrollbar,
+    #voice-transcript-box::-webkit-scrollbar {
+      width: 3px;
+    }
+    #chat-input::-webkit-scrollbar-track,
+    #voice-transcript-box::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    #chat-input::-webkit-scrollbar-thumb,
+    #voice-transcript-box::-webkit-scrollbar-thumb {
+      background: rgba(113, 113, 122, 0.22);
+      border-radius: 9999px;
+    }
+
+    /* Pure, serene opacity fade for transcribed words (zero bounce, zero heavy movement) */
+    @keyframes gentleWordFade {
+      0% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 1;
+      }
+    }
+
+    .spoken-word {
+      display: inline;
+      animation: gentleWordFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: color 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity;
+    }
+
+    /* Soft editorial top fade when transcript grows tall */
+    .transcript-fade-mask {
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 100%);
+    }
+
+    /* Smooth pure-opacity fade-out when committing spoken text */
+    .transcript-commit {
+      opacity: 0 !important;
+      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+  </style>
+</head>
+<body class="bg-[#ffffff] dark:bg-[#0a0a0b] text-[#111113] dark:text-[#fafafa] min-h-screen w-full overflow-x-hidden font-sans antialiased transition-colors duration-300 selection:bg-zinc-200 dark:selection:bg-zinc-800">
+
+  <!-- Floating Top Navigation Bar -->
+  <header class="fixed top-0 left-0 right-0 z-40 pt-5 px-4 sm:px-6 pointer-events-none">
+    <div class="relative w-full flex flex-wrap md:flex-nowrap items-center justify-center gap-2.5 sm:gap-3">
+
+      <!-- Far-Left Brand Capsule (Sherig) -->
+      <button
+        id="brand-capsule"
+        type="button"
+        aria-label="Sherig Home"
+        class="pointer-events-auto md:absolute md:left-0 h-[54px] px-4 rounded-full flex items-center gap-2.5 bg-[#ffffff] dark:bg-[#141416] border border-[#e5e5e7] dark:border-[#27272a] shadow-[0_6px_24px_-6px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_28px_-6px_rgba(0,0,0,0.45)] hover:bg-[#fafafa] dark:hover:bg-[#1a1a1d] active:scale-[0.97] transition-all duration-200 cursor-pointer select-none"
+      >
+        <img
+          src="https://res.cloudinary.com/dcpuyfslg/image/upload/v1787148469/idem_yezwx3.png"
+          alt="Sherig logo"
+          class="w-[24px] h-[24px] object-contain brightness-0 dark:brightness-0 dark:invert transition-[filter] duration-300 shrink-0"
+          onerror="this.style.display='none'"
+        />
+        <span class="font-serif font-bold text-[15px] tracking-[-0.03em] text-[#111113] dark:text-[#fafafa] leading-none">
+          Sherig
+        </span>
+      </button>
+
+      <!-- Centered Main Navigation Capsule & Side Circular Create (+) Button -->
+      <div class="pointer-events-auto flex items-center gap-2.5">
+        <nav
+          aria-label="Primary Navigation"
+          class="relative h-[54px] p-1.5 rounded-full flex items-center bg-[#ffffff] dark:bg-[#141416] border border-[#e5e5e7] dark:border-[#27272a] shadow-[0_6px_24px_-6px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_28px_-6px_rgba(0,0,0,0.45)] select-none"
+        >
+          <!-- Gliding Monochrome Grey Active Status Pill -->
+          <span
+            id="active-pill"
+            aria-hidden="true"
+            class="absolute top-1.5 left-1.5 h-[40px] rounded-full bg-[#F2F3F5] dark:bg-[#262629] transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none will-change-transform"
+          ></span>
+
+          <!-- Home Tab (Active Default) -->
+          <button
+            type="button"
+            data-tab="home"
+            aria-pressed="true"
+            class="nav-btn relative z-10 h-[40px] px-4 rounded-full flex items-center justify-center bg-transparent text-[#111113] dark:text-[#fafafa] transition-[color,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer active:scale-[0.96]"
+          >
+            <svg class="nav-icon w-[20px] h-[20px] shrink-0 transition-transform duration-300 scale-[1.03]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 10.6c0-.8.38-1.55 1.03-2.02l5.3-3.82a2 2 0 0 1 2.34 0l5.3 3.82c.65.47 1.03 1.22 1.03 2.02v6.9a2.5 2.5 0 0 1-2.5 2.5h-2.5a1.5 1.5 0 0 1-1.5-1.5v-2.75a1 1 0 0 0-1-1h-0a1 1 0 0 0-1 1v2.75A1.5 1.5 0 0 1 9.5 20H7a2.5 2.5 0 0 1-2.5-2.5v-6.9Z" />
+            </svg>
+            <span class="nav-label-wrap grid grid-cols-[1fr] ml-[6px] opacity-100 transition-[grid-template-columns,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+              <span class="overflow-hidden font-serif font-bold text-[15px] tracking-[-0.03em] leading-none whitespace-nowrap">Home</span>
+            </span>
+          </button>
+
+          <!-- Chats Tab -->
+          <button
+            type="button"
+            data-tab="chats"
+            aria-pressed="false"
+            class="nav-btn relative z-10 h-[40px] px-3 rounded-full flex items-center justify-center bg-transparent text-[#71717a] dark:text-[#8e8e93] hover:text-[#111113] dark:hover:text-[#fafafa] transition-[color,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer active:scale-[0.96]"
+          >
+            <svg class="nav-icon w-[20px] h-[20px] shrink-0 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5.5 17.6 4.4 20c-.2.45.24.9.7.72l2.65-1.06a8.2 8.2 0 0 0 4.25 1.14c4.53 0 8.2-3.32 8.2-7.4S16.53 6 12 6s-8.2 3.32-8.2 7.4c0 1.54.52 2.97 1.4 4.15Z" />
+              <path d="M9.2 13.4h.01M12 13.4h.01M14.8 13.4h.01" stroke-width="2.2" />
+            </svg>
+            <span class="nav-label-wrap grid grid-cols-[0fr] ml-0 opacity-0 transition-[grid-template-columns,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+              <span class="overflow-hidden font-serif font-bold text-[15px] tracking-[-0.03em] leading-none whitespace-nowrap">Chats</span>
+            </span>
+          </button>
+
+          <!-- Settings Tab -->
+          <button
+            type="button"
+            data-tab="settings"
+            aria-pressed="false"
+            class="nav-btn relative z-10 h-[40px] px-3 rounded-full flex items-center justify-center bg-transparent text-[#71717a] dark:text-[#8e8e93] hover:text-[#111113] dark:hover:text-[#fafafa] transition-[color,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer active:scale-[0.96]"
+          >
+            <svg class="nav-icon w-[20px] h-[20px] shrink-0 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" />
+              <path d="M19.1 13.8a1.45 1.45 0 0 0 .29 1.6l.05.05a1.75 1.75 0 1 1-2.48 2.48l-.05-.05a1.45 1.45 0 0 0-1.6-.29 1.45 1.45 0 0 0-.88 1.33v.14a1.75 1.75 0 1 1-3.5 0v-.08a1.45 1.45 0 0 0-.95-1.33 1.45 1.45 0 0 0-1.6.29l-.05.05a1.75 1.75 0 1 1-2.48-2.48l.05-.05a1.45 1.45 0 0 0 .29-1.6 1.45 1.45 0 0 0-1.33-.88h-.14a1.75 1.75 0 1 1 0-3.5h.08a1.45 1.45 0 0 0 1.33-.95 1.45 1.45 0 0 0-.29-1.6l-.05-.05a1.75 1.75 0 1 1 2.48-2.48l.05.05a1.45 1.45 0 0 0 1.6.29h.07a1.45 1.45 0 0 0 .88-1.33v-.14a1.75 1.75 0 1 1 3.5 0v.08a1.45 1.45 0 0 0 .88 1.33 1.45 1.45 0 0 0 1.6-.29l.05-.05a1.75 1.75 0 1 1 2.48 2.48l-.05.05a1.45 1.45 0 0 0-.29 1.6v.07a1.45 1.45 0 0 0 1.33.88h.14a1.75 1.75 0 1 1 0 3.5h-.08a1.45 1.45 0 0 0-1.33.88Z" />
+            </svg>
+            <span class="nav-label-wrap grid grid-cols-[0fr] ml-0 opacity-0 transition-[grid-template-columns,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+              <span class="overflow-hidden font-serif font-bold text-[15px] tracking-[-0.03em] leading-none whitespace-nowrap">Settings</span>
+            </span>
+          </button>
+
+          <!-- Subtle Hairline Divider -->
+          <span class="w-px h-5 mx-1.5 bg-[#e5e5e7] dark:bg-[#27272a] shrink-0" aria-hidden="true"></span>
+
+          <!-- Integrated Monochrome Theme Toggle -->
+          <button
+            id="theme-btn"
+            type="button"
+            aria-label="Toggle Dark Theme"
+            class="group relative z-10 w-[40px] h-[40px] rounded-full flex items-center justify-center bg-transparent text-[#71717a] dark:text-[#a1a1aa] hover:text-[#111113] dark:hover:text-[#fafafa] active:scale-90 transition-all duration-200 cursor-pointer"
+          >
+            <svg id="icon-moon" class="w-[19px] h-[19px] absolute transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-100 scale-100 rotate-0 group-hover:-rotate-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19.5 14.5A7.8 7.8 0 0 1 9.5 4.5a7.8 7.8 0 1 0 10 10Z" />
+            </svg>
+            <svg id="icon-sun" class="w-[20px] h-[20px] absolute transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-0 scale-50 -rotate-90 group-hover:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 3.2v1.6M12 19.2v1.6M5.78 5.78l1.13 1.13M17.09 17.09l1.13 1.13M3.2 12h1.6M19.2 12h1.6M5.78 18.22l1.13-1.13M17.09 6.91l1.13-1.13" />
+            </svg>
+          </button>
+        </nav>
+
+        <!-- Circular Create (+) Action Button & Quick Menu -->
+        <div class="relative">
+          <button
+            id="plus-btn"
+            type="button"
+            aria-label="Quick Create"
+            aria-expanded="false"
+            class="group w-[54px] h-[54px] rounded-full flex items-center justify-center bg-[#ffffff] dark:bg-[#141416] border border-[#e5e5e7] dark:border-[#27272a] shadow-[0_6px_24px_-6px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_28px_-6px_rgba(0,0,0,0.45)] text-[#111113] dark:text-[#fafafa] hover:bg-[#fafafa] dark:hover:bg-[#1a1a1d] active:scale-95 transition-all duration-300 cursor-pointer"
+          >
+            <svg id="plus-icon" class="w-[20px] h-[20px] group-hover:rotate-90 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5.5v13M5.5 12h13" />
+            </svg>
+          </button>
+
+          <!-- Floating Create Popover -->
+          <div
+            id="plus-popover"
+            class="absolute right-0 mt-2.5 w-44 p-1.5 rounded-2xl bg-[#ffffff] dark:bg-[#141416] border border-[#e5e5e7] dark:border-[#27272a] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.1)] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.55)] opacity-0 scale-95 -translate-y-1.5 pointer-events-none transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-right"
+          >
+            <button type="button" class="popover-item w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-[13.5px] font-medium text-[#111113] dark:text-[#fafafa] hover:bg-[#F2F3F5] dark:hover:bg-[#262629] transition-colors cursor-pointer">
+              <svg class="w-4 h-4 text-[#71717a] dark:text-[#a1a1aa]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span>New Chat</span>
+            </button>
+            <button type="button" class="popover-item w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-[13.5px] font-medium text-[#111113] dark:text-[#fafafa] hover:bg-[#F2F3F5] dark:hover:bg-[#262629] transition-colors cursor-pointer">
+              <svg class="w-4 h-4 text-[#71717a] dark:text-[#a1a1aa]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.5H7.5A2.5 2.5 0 0 0 5 7v10a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 17v-7.5L14 4.5Z"/><path d="M14 4.5V9.5h5"/></svg>
+              <span>New Note</span>
+            </button>
+            <button type="button" class="popover-item w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-[13.5px] font-medium text-[#111113] dark:text-[#fafafa] hover:bg-[#F2F3F5] dark:hover:bg-[#262629] transition-colors cursor-pointer">
+              <svg class="w-4 h-4 text-[#71717a] dark:text-[#a1a1aa]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V6m0 0-3.5 3.5M12 6l3.5 3.5"/><path d="M5 15.5v1A2.5 2.5 0 0 0 7.5 19h9a2.5 2.5 0 0 0 2.5-2.5v-1"/></svg>
+              <span>Upload File</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Bottom-Centered Editorial Composer & Voice Wave Dock -->
+  <section
+    id="bottom-dock"
+    aria-label="Composer Dock"
+    class="fixed bottom-7 left-1/2 -translate-x-1/2 w-[92vw] max-w-[640px] z-30 flex flex-col items-center"
+  >
+    <!-- Ephemeral Minimalist Status Pill -->
+    <div
+      id="status-toast"
+      role="status"
+      aria-live="polite"
+      class="mb-4 px-3.5 py-1.5 rounded-full bg-[#F2F3F5] dark:bg-[#1c1c20] text-[#111113] dark:text-[#fafafa] font-serif text-[12.5px] tracking-[-0.02em] opacity-0 pointer-events-none transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+    >
+      <span id="status-toast-text">Ready</span>
+    </div>
+
+    <!-- Active Stage Area (Smoothly Crossfades Between Type & Voice) -->
+    <div class="relative w-full flex flex-col items-center justify-end">
+
+      <!-- ================================================================== -->
+      <!-- TYPE MODE: Compact, Elevated Minimalist Editorial Composer         -->
+      <!-- ================================================================== -->
+      <div
+        id="type-panel"
+        class="w-full max-w-[460px] transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-100 pointer-events-auto"
+      >
+        <div class="w-full px-3 py-2.5 rounded-[26px] bg-[#f8f8f9] dark:bg-[#141416] border border-[#ebebed] dark:border-[#242428] shadow-[0_8px_30px_-10px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_34px_-10px_rgba(0,0,0,0.45)] flex items-end gap-2 transition-colors duration-200 focus-within:bg-[#ffffff] dark:focus-within:bg-[#17171a] focus-within:border-[#d4d4d8] dark:focus-within:border-[#34343a]">
+
+          <!-- Subtle Attachment (+) Trigger & Upward Popover -->
+          <div class="relative shrink-0 pb-0.5">
+            <button
+              id="attach-btn"
+              type="button"
+              aria-label="Add attachment"
+              aria-expanded="false"
+              class="group w-8 h-8 rounded-full flex items-center justify-center bg-transparent text-[#8e8e93] hover:text-[#111113] dark:hover:text-[#fafafa] hover:bg-[#ededf0] dark:hover:bg-[#242428] active:scale-90 transition-all duration-200 cursor-pointer"
+            >
+              <svg id="attach-icon" class="w-[18px] h-[18px] group-hover:rotate-90 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 6v12M6 12h12" />
+              </svg>
+            </button>
+
+            <div
+              id="attach-popover"
+              class="absolute left-0 bottom-full mb-3 w-44 p-1.5 rounded-2xl bg-[#ffffff] dark:bg-[#141416] border border-[#e5e5e7] dark:border-[#27272a] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.1)] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.55)] opacity-0 scale-95 translate-y-1.5 pointer-events-none transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-bottom-left"
+            >
+              <button type="button" data-attach="Image" class="attach-item w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-[13px] font-medium text-[#111113] dark:text-[#fafafa] hover:bg-[#F2F3F5] dark:hover:bg-[#262629] transition-colors cursor-pointer">
+                <svg class="w-4 h-4 text-[#71717a] dark:text-[#a1a1aa]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="10" r="1.2"/><path d="m20 15.5-4.5-4.5-5.5 5.5"/></svg>
+                <span>Image</span>
+              </button>
+              <button type="button" data-attach="Document" class="attach-item w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-[13px] font-medium text-[#111113] dark:text-[#fafafa] hover:bg-[#F2F3F5] dark:hover:bg-[#262629] transition-colors cursor-pointer">
+                <svg class="w-4 h-4 text-[#71717a] dark:text-[#a1a1aa]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.5H7.5A2.5 2.5 0 0 0 5 7v10a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 17v-7.5L14 4.5Z"/><path d="M14 4.5V9.5h5"/></svg>
+                <span>Document</span>
+              </button>
+              <button type="button" data-attach="Code Snippet" class="attach-item w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-[13px] font-medium text-[#111113] dark:text-[#fafafa] hover:bg-[#F2F3F5] dark:hover:bg-[#262629] transition-colors cursor-pointer">
+                <svg class="w-4 h-4 text-[#71717a] dark:text-[#a1a1aa]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4M15 8l4 4-4 4"/></svg>
+                <span>Code Snippet</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Merriweather Tight-Tracked Multiline Composer Input -->
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="Ask Sherig anything..."
+            aria-label="Message Sherig"
+            class="flex-1 bg-transparent border-0 resize-none py-1.5 font-serif text-[15px] tracking-[-0.028em] leading-[1.45] text-[#111113] dark:text-[#fafafa] placeholder:text-[#9ca3af] dark:placeholder:text-[#52525b] max-h-[132px] overflow-y-auto"
+          ></textarea>
+
+          <!-- Tactile Monochrome Send Button -->
+          <div class="shrink-0 pb-0.5">
+            <button
+              id="send-btn"
+              type="button"
+              aria-label="Send message"
+              class="no-focus-ring w-8 h-8 rounded-full flex items-center justify-center bg-[#e5e5e7] dark:bg-[#262629] text-[#a1a1aa] dark:text-[#52525b] active:scale-90 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
+            >
+              <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 18.5V6M6.5 11.5 12 6l5.5 5.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- VOICE MODE: Open Editorial Big Merriweather Transcript + 17-Bar Wave -->
+      <!-- ================================================================== -->
+      <div
+        id="voice-panel"
+        class="hidden w-full flex-col items-center transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-0 pointer-events-none"
+      >
+        <!-- Large, Tight-Tracked Editorial Merriweather Live Transcript (No Blinking Dot) -->
+        <div id="transcript-container" class="w-full max-w-[600px] mb-6 flex flex-col items-center">
+          <div
+            id="voice-transcript-box"
+            aria-live="polite"
+            class="w-full max-h-[180px] overflow-y-auto px-3 pt-4 pb-1 text-center font-serif font-normal text-[25px] sm:text-[31px] md:text-[34px] tracking-[-0.035em] leading-[1.24] text-[#111113] dark:text-[#fafafa] transition-opacity duration-300"
+          >
+            <!-- Quiet placeholder prompt before speech arrives -->
+            <span id="voice-empty-prompt" class="text-[#b4b4bb] dark:text-[#45454c] transition-opacity duration-500">
+              Speak to Sherig
+            </span>
+          </div>
+
+          <!-- Minimalist Text Actions (Appear Smoothly Once Words Exist) -->
+          <div
+            id="transcript-actions"
+            class="mt-3 flex items-center justify-center gap-3.5 opacity-0 pointer-events-none transition-opacity duration-300"
+          >
+            <button
+              id="edit-transcript-btn"
+              type="button"
+              class="no-focus-ring font-serif text-[12.5px] tracking-[-0.02em] text-[#8e8e93] hover:text-[#111113] dark:hover:text-[#fafafa] transition-colors cursor-pointer"
+            >
+              Edit
+            </button>
+            <span class="w-[3px] h-[3px] rounded-full bg-[#d4d4d8] dark:bg-[#3f3f46]" aria-hidden="true"></span>
+            <button
+              id="clear-transcript-btn"
+              type="button"
+              class="no-focus-ring font-serif text-[12.5px] tracking-[-0.02em] text-[#8e8e93] hover:text-[#111113] dark:hover:text-[#fafafa] transition-colors cursor-pointer"
+            >
+              Clear
+            </button>
+            <span class="w-[3px] h-[3px] rounded-full bg-[#d4d4d8] dark:bg-[#3f3f46]" aria-hidden="true"></span>
+            <button
+              id="voice-send-btn"
+              type="button"
+              class="no-focus-ring font-serif font-bold text-[12.5px] tracking-[-0.02em] text-[#111113] dark:text-[#fafafa] hover:opacity-70 transition-opacity cursor-pointer"
+            >
+              Send &uarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Crisp 17-Bar Vertical Pill Audio Waveform (Containerless on Pure Canvas) -->
+        <button
+          id="wave-stage"
+          type="button"
+          aria-label="Toggle voice listening"
+          class="no-focus-ring relative w-[272px] sm:w-[310px] h-[96px] flex items-center justify-center bg-transparent cursor-pointer select-none touch-none active:scale-[0.985] transition-transform duration-200"
+        >
+          <canvas id="bar-wave-canvas" class="block w-full h-full"></canvas>
+        </button>
+
+        <!-- Minimalist Quiet Listening Status -->
+        <p
+          id="voice-status-text"
+          class="mt-1 font-serif text-[12.5px] tracking-[-0.02em] text-[#8e8e93] dark:text-[#71717a] select-none transition-opacity duration-300"
+        >
+          Listening
+        </p>
+      </div>
+    </div>
+
+    <!-- Matching 48px Capsule Mode Slider (Type / Voice) -->
+    <div
+      id="mode-slider"
+      role="tablist"
+      aria-label="Input mode"
+      class="mt-4 relative h-[48px] p-1.5 rounded-full flex items-center bg-[#ffffff] dark:bg-[#141416] border border-[#e5e5e7] dark:border-[#27272a] shadow-[0_6px_24px_-6px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_28px_-6px_rgba(0,0,0,0.45)] select-none"
+    >
+      <!-- Gliding Monochrome Grey Active Pill -->
+      <span
+        id="mode-active-pill"
+        aria-hidden="true"
+        class="absolute top-1.5 left-1.5 h-[34px] rounded-full bg-[#F2F3F5] dark:bg-[#262629] transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none will-change-transform"
+      ></span>
+
+      <!-- Type Mode Button (Active Default) -->
+      <button
+        type="button"
+        role="tab"
+        data-mode="type"
+        aria-selected="true"
+        class="mode-btn relative z-10 h-[34px] px-4 rounded-full flex items-center justify-center bg-transparent text-[#111113] dark:text-[#fafafa] transition-[color,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer active:scale-[0.96]"
+      >
+        <svg class="mode-icon w-[16px] h-[16px] shrink-0 transition-transform duration-300 scale-[1.03]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4.5 19.5h4.2l9.8-9.8a2.12 2.12 0 0 0-3-3L5.7 16.5l-1.2 3Z" />
+          <path d="m13.5 8.7 3 3" />
+        </svg>
+        <span class="mode-label-wrap grid grid-cols-[1fr] ml-[6px] opacity-100 transition-[grid-template-columns,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+          <span class="overflow-hidden font-serif font-bold text-[14px] tracking-[-0.025em] leading-none whitespace-nowrap">Type</span>
+        </span>
+      </button>
+
+      <!-- Voice Mode Button (Matching Mini Vertical Pill Waveform Icon) -->
+      <button
+        type="button"
+        role="tab"
+        data-mode="voice"
+        aria-selected="false"
+        class="mode-btn relative z-10 h-[34px] px-3 rounded-full flex items-center justify-center bg-transparent text-[#71717a] dark:text-[#8e8e93] hover:text-[#111113] dark:hover:text-[#fafafa] transition-[color,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer active:scale-[0.96]"
+      >
+        <svg class="mode-icon w-[18px] h-[18px] shrink-0 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="10.5" x2="4" y2="13.5" />
+          <line x1="8" y1="7.5" x2="8" y2="16.5" />
+          <line x1="12" y1="9.5" x2="12" y2="14.5" />
+          <line x1="16" y1="6" x2="16" y2="18" />
+          <line x1="20" y1="10.5" x2="20" y2="13.5" />
+        </svg>
+        <span class="mode-label-wrap grid grid-cols-[0fr] ml-0 opacity-0 transition-[grid-template-columns,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+          <span class="overflow-hidden font-serif font-bold text-[14px] tracking-[-0.025em] leading-none whitespace-nowrap">Voice</span>
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Top Floating Header Navigation Elements
+      const htmlEl = document.documentElement;
+      const navContainer = document.querySelector('nav');
+      const navButtons = document.querySelectorAll('.nav-btn');
+      const activePill = document.getElementById('active-pill');
+      const brandCapsule = document.getElementById('brand-capsule');
+      const themeBtn = document.getElementById('theme-btn');
+      const iconMoon = document.getElementById('icon-moon');
+      const iconSun = document.getElementById('icon-sun');
+      const plusBtn = document.getElementById('plus-btn');
+      const plusIcon = document.getElementById('plus-icon');
+      const plusPopover = document.getElementById('plus-popover');
+      const popoverItems = document.querySelectorAll('.popover-item');
+
+      // Composer & Voice Dock Elements
+      const chatInput = document.getElementById('chat-input');
+      const sendBtn = document.getElementById('send-btn');
+      const attachBtn = document.getElementById('attach-btn');
+      const attachIcon = document.getElementById('attach-icon');
+      const attachPopover = document.getElementById('attach-popover');
+      const attachItems = document.querySelectorAll('.attach-item');
+      const modeSlider = document.getElementById('mode-slider');
+      const modeButtons = document.querySelectorAll('.mode-btn');
+      const modeActivePill = document.getElementById('mode-active-pill');
+      const typePanel = document.getElementById('type-panel');
+      const voicePanel = document.getElementById('voice-panel');
+      const waveStage = document.getElementById('wave-stage');
+      const barWaveCanvas = document.getElementById('bar-wave-canvas');
+      const voiceStatusText = document.getElementById('voice-status-text');
+      const voiceSendBtn = document.getElementById('voice-send-btn');
+      const statusToast = document.getElementById('status-toast');
+      const statusToastText = document.getElementById('status-toast-text');
+      const noFocusRingBtns = document.querySelectorAll('.no-focus-ring');
+
+      // Editorial Live Transcript Elements
+      const transcriptTextBox = document.getElementById('voice-transcript-box');
+      const voiceEmptyPrompt = document.getElementById('voice-empty-prompt');
+      const transcriptActions = document.getElementById('transcript-actions');
+      const editTranscriptBtn = document.getElementById('edit-transcript-btn');
+      const clearTranscriptBtn = document.getElementById('clear-transcript-btn');
+
+      let activeTabBtn = document.querySelector('.nav-btn[data-tab="home"]');
+      let activeModeBtn = document.querySelector('.mode-btn[data-mode="type"]');
+      let currentMode = 'type';
+      let isVoiceListening = false;
+      let isPopoverOpen = false;
+      let isAttachOpen = false;
+      let toastTimer = null;
+
+      // Web Speech API + Web Audio API + Calm Fallback State
+      const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let audioContext = null;
+      let mediaStream = null;
+      let analyserNode = null;
+      let freqDataBuffer = null;
+      let simulationTimers = [];
+      let isSimulationActive = false;
+      let finalWords = [];
+      let interimWords = [];
+
+      const SIMULATED_PHRASES = [
+        ['Draft', 'a', 'minimalist', 'roadmap', 'for', 'Sherig.'],
+        ['Summarize', 'my', 'latest', 'notes', 'clearly.'],
+        ['Design', 'a', 'calm,', 'distraction-free', 'workspace.']
+      ];
+      let simPhraseIndex = 0;
+
+      // =========================================================================
+      // CRISP 17-BAR VERTICAL PILL WAVEFORM ENGINE (Exact Silhouette Match)
+      // =========================================================================
+      const BAR_COUNT = 17;
+      // Exact 3-peak organic silhouette matching the reference vertical pill wave
+      const BASE_PROFILE = [
+        0.18, 0.30, 0.54, 0.72, 0.52, 0.30,
+        0.18, 0.34, 0.56, 0.34, 0.20,
+        0.36, 0.58, 0.96, 0.60, 0.36, 0.18
+      ];
+      const currentHeights = new Float32Array(BAR_COUNT);
+      const targetHeights = new Float32Array(BAR_COUNT);
+      const touchBoost = new Float32Array(BAR_COUNT);
+
+      for (let i = 0; i < BAR_COUNT; i++) {
+        currentHeights[i] = BASE_PROFILE[i] * 0.45;
+        targetHeights[i] = BASE_PROFILE[i] * 0.45;
+      }
+
+      let canvasW = 310;
+      let canvasH = 96;
+      let canvasDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const ctx = barWaveCanvas ? barWaveCanvas.getContext('2d', { alpha: true }) : null;
+      let waveTime = 0;
+      let lastTs = performance.now();
+      let waveLoopId = null;
+
+      function syncBarCanvasSize() {
+        if (!barWaveCanvas || !waveStage) return;
+        const rect = waveStage.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        const nextW = Math.round(rect.width);
+        const nextH = Math.round(rect.height);
+        const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (nextW === canvasW && nextH === canvasH && nextDpr === canvasDpr && barWaveCanvas.width > 0) {
+          return;
+        }
+        canvasW = nextW;
+        canvasH = nextH;
+        canvasDpr = nextDpr;
+        barWaveCanvas.width = Math.round(nextW * nextDpr);
+        barWaveCanvas.height = Math.round(nextH * nextDpr);
+      }
+
+      function pulseWaveform(strength = 0.24) {
+        for (let i = 0; i < BAR_COUNT; i++) {
+          const waveShape = 0.5 + 0.5 * Math.sin((i / (BAR_COUNT - 1)) * Math.PI);
+          touchBoost[i] = Math.min(0.45, touchBoost[i] + strength * (0.4 + BASE_PROFILE[i] * 0.6) * waveShape);
+        }
+      }
+
+      function renderBarWaveform(now) {
+        waveLoopId = requestAnimationFrame(renderBarWaveform);
+        if (currentMode !== 'voice' || !ctx) return;
+
+        const dt = Math.min(Math.max((now - lastTs) / 1000, 0.001), 0.032);
+        lastTs = now;
+        waveTime += dt;
+
+        // Read live mic frequencies if available
+        let hasLiveMic = false;
+        if (isVoiceListening && analyserNode && freqDataBuffer) {
+          analyserNode.getByteFrequencyData(freqDataBuffer);
+          hasLiveMic = true;
+        }
+
+        const speakingSim = isVoiceListening && !hasLiveMic && interimWords.length > 0;
+
+        for (let i = 0; i < BAR_COUNT; i++) {
+          // Decay any subtle word/tap boost smoothly
+          touchBoost[i] *= Math.exp(-5.5 * dt);
+
+          const base = BASE_PROFILE[i];
+          if (isVoiceListening) {
+            if (hasLiveMic) {
+              // Map 17 bars cleanly across lower/mid human vocal frequency bins
+              const binIdx = Math.min(freqDataBuffer.length - 1, Math.floor(2 + (i / (BAR_COUNT - 1)) * 22));
+              const rawEnergy = freqDataBuffer[binIdx] / 255;
+              const organicBreath = 0.06 * Math.sin(waveTime * 3.0 + i * 0.55);
+              // Blend live voice energy with the iconic 3-peak profile so it always stays sculptural
+              const sculpted = base * (0.42 + rawEnergy * 0.85) + rawEnergy * 0.38 + organicBreath + touchBoost[i];
+              targetHeights[i] = Math.max(0.14, Math.min(1.0, sculpted));
+            } else {
+              // Silky, serene multi-harmonic voice breathing when mic isn't connected
+              const slowFlow = Math.sin(waveTime * 2.6 + i * 0.58) * 0.5 + 0.5;
+              const subFlow = Math.cos(waveTime * 1.7 - i * 0.42) * 0.5 + 0.5;
+              const vocalCadence = speakingSim
+                ? (0.58 + 0.42 * slowFlow) * (0.78 + 0.22 * subFlow)
+                : (0.42 + 0.24 * slowFlow);
+              targetHeights[i] = Math.max(0.15, Math.min(0.98, base * vocalCadence + touchBoost[i]));
+            }
+          } else {
+            // Calm, paused resting silhouette (exact gentle 3-peak graphic)
+            const calmBreath = 0.03 * Math.sin(waveTime * 1.4 + i * 0.4);
+            targetHeights[i] = Math.max(0.14, base * 0.48 + calmBreath);
+          }
+
+          // Smooth exponential interpolation (zero jitter, buttery 60-120fps)
+          const smoothRate = isVoiceListening ? 9.5 : 5.5;
+          currentHeights[i] += (targetHeights[i] - currentHeights[i]) * (1 - Math.exp(-smoothRate * dt));
+        }
+
+        // Draw crisp pure-monochrome rounded pill bars centered vertically
+        const w = canvasW;
+        const h = canvasH;
+        const centerY = h * 0.5;
+        const maxBarHeight = h * 0.80;
+        const isDark = htmlEl.classList.contains('dark');
+        const fillColor = isDark ? '#fafafa' : '#111113';
+
+        // Proportional pill thickness & balanced spacing matching reference image
+        const totalWidth = w * 0.92;
+        const startX = (w - totalWidth) * 0.5;
+        const pitch = totalWidth / (BAR_COUNT - 1);
+        const barWidth = Math.max(5.5, Math.min(8.5, pitch * 0.44));
+        const minBarHeight = barWidth * 1.45; // Pill-shaped even at shortest height
+
+        ctx.save();
+        ctx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = fillColor;
+        ctx.globalAlpha = isVoiceListening ? 1 : 0.45;
+
+        for (let i = 0; i < BAR_COUNT; i++) {
+          const x = startX + i * pitch;
+          const barH = minBarHeight + currentHeights[i] * (maxBarHeight - minBarHeight);
+          const halfH = barH * 0.5;
+          const radius = barWidth * 0.5;
+
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(x - radius, centerY - halfH, barWidth, barH, radius);
+          } else {
+            ctx.moveTo(x - radius, centerY - halfH + radius);
+            ctx.arc(x, centerY - halfH + radius, radius, Math.PI, 0);
+            ctx.lineTo(x + radius, centerY + halfH - radius);
+            ctx.arc(x, centerY + halfH - radius, radius, 0, Math.PI);
+            ctx.closePath();
+          }
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // Start/stop the animation loop cleanly when entering/leaving Voice mode
+      function startWaveLoop() {
+        syncBarCanvasSize();
+        lastTs = performance.now();
+        if (!waveLoopId) {
+          waveLoopId = requestAnimationFrame(renderBarWaveform);
+        }
+      }
+
+      function stopWaveLoop() {
+        if (waveLoopId) {
+          cancelAnimationFrame(waveLoopId);
+          waveLoopId = null;
+        }
+      }
+
+      function clearSimulationTimers() {
+        simulationTimers.forEach(id => clearTimeout(id));
+        simulationTimers = [];
+        isSimulationActive = false;
+      }
+
+      // Sync Send button readiness in Type mode
+      function syncSendButtonReadiness() {
+        if (!sendBtn || !chatInput) return;
+        const hasText = chatInput.value.trim().length > 0;
+        if (hasText) {
+          sendBtn.classList.remove('bg-[#e5e5e7]', 'dark:bg-[#262629]', 'text-[#a1a1aa]', 'dark:text-[#52525b]');
+          sendBtn.classList.add('bg-[#111113]', 'dark:bg-[#fafafa]', 'text-[#ffffff]', 'dark:text-[#111113]', 'hover:opacity-90');
+        } else {
+          sendBtn.classList.remove('bg-[#111113]', 'dark:bg-[#fafafa]', 'text-[#ffffff]', 'dark:text-[#111113]', 'hover:opacity-90');
+          sendBtn.classList.add('bg-[#e5e5e7]', 'dark:bg-[#262629]', 'text-[#a1a1aa]', 'dark:text-[#52525b]');
+        }
+      }
+
+      // Render large Merriweather transcript with pure smooth opacity fade (zero blinking dot, zero jump)
+      function renderLiveTranscript() {
+        if (!transcriptTextBox) return;
+        const totalWords = finalWords.length + interimWords.length;
+
+        if (totalWords === 0) {
+          transcriptTextBox.querySelectorAll('.spoken-word, .word-space').forEach(el => el.remove());
+          if (voiceEmptyPrompt) voiceEmptyPrompt.classList.remove('hidden');
+          transcriptTextBox.classList.remove('transcript-fade-mask');
+          if (transcriptActions) {
+            transcriptActions.classList.add('opacity-0', 'pointer-events-none');
+            transcriptActions.classList.remove('opacity-100', 'pointer-events-auto');
+          }
+          return;
+        }
+
+        if (voiceEmptyPrompt) voiceEmptyPrompt.classList.add('hidden');
+        if (transcriptActions) {
+          transcriptActions.classList.remove('opacity-0', 'pointer-events-none');
+          transcriptActions.classList.add('opacity-100', 'pointer-events-auto');
+        }
+
+        const existingFinalSpans = transcriptTextBox.querySelectorAll('.final-word');
+        if (existingFinalSpans.length > finalWords.length) {
+          transcriptTextBox.querySelectorAll('.spoken-word, .word-space').forEach(el => el.remove());
+        }
+
+        // Append newly finalized words cleanly without re-animating existing ones
+        const currentFinalCount = transcriptTextBox.querySelectorAll('.final-word').length;
+        for (let i = currentFinalCount; i < finalWords.length; i++) {
+          const firstInterim = transcriptTextBox.querySelector('.interim-word');
+          if (i > 0) {
+            const space = document.createElement('span');
+            space.className = 'word-space final-space';
+            space.textContent = ' ';
+            if (firstInterim) transcriptTextBox.insertBefore(space, firstInterim);
+            else transcriptTextBox.appendChild(space);
+          }
+          const span = document.createElement('span');
+          span.className = 'spoken-word final-word text-[#111113] dark:text-[#fafafa]';
+          span.textContent = finalWords[i];
+          if (firstInterim) transcriptTextBox.insertBefore(span, firstInterim);
+          else transcriptTextBox.appendChild(span);
+
+          pulseWaveform(0.22);
+        }
+
+        // Refresh only interim words softly in muted ink (no dot!)
+        transcriptTextBox.querySelectorAll('.interim-word, .interim-space').forEach(el => el.remove());
+
+        interimWords.forEach((word, idx) => {
+          if (finalWords.length > 0 || idx > 0) {
+            const space = document.createElement('span');
+            space.className = 'word-space interim-space';
+            space.textContent = ' ';
+            transcriptTextBox.appendChild(space);
+          }
+          const span = document.createElement('span');
+          span.className = 'spoken-word interim-word text-[#9ca3af] dark:text-[#71717a]';
+          span.textContent = word;
+          transcriptTextBox.appendChild(span);
+        });
+
+        // Apply soft top fade mask only when text overflows vertically
+        const needsScrollFade = transcriptTextBox.scrollHeight > transcriptTextBox.clientHeight + 8;
+        transcriptTextBox.classList.toggle('transcript-fade-mask', needsScrollFade);
+        transcriptTextBox.scrollTop = transcriptTextBox.scrollHeight;
+      }
+
+      function clearTranscript() {
+        finalWords = [];
+        interimWords = [];
+        renderLiveTranscript();
+      }
+
+      function stopAudioVisualizer() {
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(track => track.stop());
+          mediaStream = null;
+        }
+        if (audioContext) {
+          audioContext.close().catch(() => {});
+          audioContext = null;
+        }
+        analyserNode = null;
+        freqDataBuffer = null;
+      }
+
+      function startLiveVoiceSimulation() {
+        clearSimulationTimers();
+        isSimulationActive = true;
+        isVoiceListening = true;
+        if (voiceStatusText) voiceStatusText.textContent = 'Listening';
+        renderLiveTranscript();
+
+        const phraseWords = SIMULATED_PHRASES[simPhraseIndex % SIMULATED_PHRASES.length];
+        simPhraseIndex += 1;
+        const baseOffset = [...finalWords];
+        let wordCursor = 0;
+
+        const streamNextWord = () => {
+          if (!isSimulationActive || !isVoiceListening || currentMode !== 'voice') return;
+
+          if (wordCursor < phraseWords.length) {
+            const nextWord = phraseWords[wordCursor];
+            interimWords = [nextWord];
+            renderLiveTranscript();
+            pulseWaveform(0.16);
+
+            const commitTimer = setTimeout(() => {
+              if (!isSimulationActive || !isVoiceListening || currentMode !== 'voice') return;
+              finalWords = [...baseOffset, ...phraseWords.slice(0, wordCursor + 1)];
+              interimWords = [];
+              wordCursor += 1;
+              renderLiveTranscript();
+
+              const nextStepTimer = setTimeout(streamNextWord, 280 + Math.random() * 140);
+              simulationTimers.push(nextStepTimer);
+            }, 180);
+            simulationTimers.push(commitTimer);
+          } else {
+            if (voiceStatusText) voiceStatusText.textContent = 'Tap wave to pause';
+            renderLiveTranscript();
+          }
+        };
+
+        const initialDelay = setTimeout(streamNextWord, 480);
+        simulationTimers.push(initialDelay);
+      }
+
+      async function startAudioVisualizer() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return false;
+        }
+
+        try {
+          stopAudioVisualizer();
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            }
+          });
+
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioContext = new AudioCtx();
+          if (audioContext.state === 'suspended') {
+            await audioContext.resume();
+          }
+
+          const source = audioContext.createMediaStreamSource(mediaStream);
+          analyserNode = audioContext.createAnalyser();
+          analyserNode.fftSize = 128;
+          analyserNode.smoothingTimeConstant = 0.82;
+          freqDataBuffer = new Uint8Array(analyserNode.frequencyBinCount);
+          source.connect(analyserNode);
+          return true;
+        } catch (err) {
+          stopAudioVisualizer();
+          return false;
+        }
+      }
+
+      function stopVoiceCapture() {
+        clearSimulationTimers();
+        stopAudioVisualizer();
+        if (recognition) {
+          try {
+            recognition.onresult = null;
+            recognition.onerror = null;
+            recognition.onend = null;
+            recognition.stop();
+          } catch (e) {}
+          recognition = null;
+        }
+      }
+
+      async function startVoiceCapture() {
+        if (currentMode !== 'voice') return;
+        stopVoiceCapture();
+
+        if (!SpeechRecognitionAPI) {
+          startLiveVoiceSimulation();
+          return;
+        }
+
+        const micReady = await startAudioVisualizer();
+        if (!micReady) {
+          startLiveVoiceSimulation();
+          return;
+        }
+
+        const sessionBaseWords = [...finalWords];
+
+        try {
+          recognition = new SpeechRecognitionAPI();
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          recognition.maxAlternatives = 1;
+          recognition.lang = navigator.language || 'en-US';
+
+          recognition.onstart = () => {
+            isVoiceListening = true;
+            if (voiceStatusText) voiceStatusText.textContent = 'Listening';
+            renderLiveTranscript();
+          };
+
+          recognition.onresult = (event) => {
+            if (!isVoiceListening) return;
+            const currentSessionFinal = [];
+            const currentSessionInterim = [];
+
+            for (let i = 0; i < event.results.length; i++) {
+              const transcriptChunk = event.results[i][0].transcript.trim();
+              if (!transcriptChunk) continue;
+              const words = transcriptChunk.split(/\s+/);
+              if (event.results[i].isFinal) {
+                currentSessionFinal.push(...words);
+              } else {
+                currentSessionInterim.push(...words);
+              }
+            }
+
+            finalWords = [...sessionBaseWords, ...currentSessionFinal];
+            interimWords = currentSessionInterim;
+            renderLiveTranscript();
+          };
+
+          recognition.onerror = (event) => {
+            const errType = event && event.error;
+            if (errType === 'no-speech') return;
+            if (errType === 'aborted' && !isVoiceListening) return;
+            stopVoiceCapture();
+            startLiveVoiceSimulation();
+          };
+
+          recognition.onend = () => {
+            if (isVoiceListening && currentMode === 'voice' && !isSimulationActive) {
+              startVoiceCapture();
+            }
+          };
+
+          recognition.start();
+        } catch (err) {
+          stopVoiceCapture();
+          startLiveVoiceSimulation();
+        }
+      }
+
+      // Sync the top header monochrome grey active pill smoothly
+      function updateActivePill(targetBtn) {
+        if (!targetBtn || !activePill) return;
+        const left = targetBtn.offsetLeft;
+        const width = targetBtn.offsetWidth;
+        activePill.style.transform = `translate3d(${left - 6}px, 0, 0)`;
+        activePill.style.width = `${width}px`;
+      }
+
+      // Sync the bottom Type/Voice capsule slider pill smoothly
+      function updateModePill(targetBtn) {
+        if (!targetBtn || !modeActivePill) return;
+        const left = targetBtn.offsetLeft;
+        const width = targetBtn.offsetWidth;
+        modeActivePill.style.transform = `translate3d(${left - 6}px, 0, 0)`;
+        modeActivePill.style.width = `${width}px`;
+      }
+
+      function setActiveTab(btn) {
+        if (activeTabBtn === btn) return;
+        activeTabBtn = btn;
+
+        navButtons.forEach(b => {
+          const isSelected = b === btn;
+          const labelWrap = b.querySelector('.nav-label-wrap');
+          const icon = b.querySelector('.nav-icon');
+
+          b.setAttribute('aria-pressed', isSelected);
+
+          if (isSelected) {
+            b.classList.remove('px-3', 'text-[#71717a]', 'dark:text-[#8e8e93]', 'hover:text-[#111113]', 'dark:hover:text-[#fafafa]');
+            b.classList.add('px-4', 'text-[#111113]', 'dark:text-[#fafafa]');
+            labelWrap.classList.remove('grid-cols-[0fr]', 'ml-0', 'opacity-0');
+            labelWrap.classList.add('grid-cols-[1fr]', 'ml-[6px]', 'opacity-100');
+            icon.classList.add('scale-[1.03]');
+          } else {
+            b.classList.remove('px-4', 'text-[#111113]', 'dark:text-[#fafafa]');
+            b.classList.add('px-3', 'text-[#71717a]', 'dark:text-[#8e8e93]', 'hover:text-[#111113]', 'dark:hover:text-[#fafafa]');
+            labelWrap.classList.remove('grid-cols-[1fr]', 'ml-[6px]', 'opacity-100');
+            labelWrap.classList.add('grid-cols-[0fr]', 'ml-0', 'opacity-0');
+            icon.classList.remove('scale-[1.03]');
+          }
+        });
+
+        updateActivePill(btn);
+        requestAnimationFrame(() => updateActivePill(btn));
+      }
+
+      navButtons.forEach(btn => {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          setActiveTab(btn);
+        });
+        btn.addEventListener('click', () => {
+          setActiveTab(btn);
+        });
+      });
+
+      // Serene Opacity Crossfade Between Type Composer & Voice Wave Stage
+      function setInputMode(modeBtn) {
+        const mode = modeBtn.getAttribute('data-mode');
+        if (currentMode === mode) return;
+        currentMode = mode;
+        activeModeBtn = modeBtn;
+
+        modeButtons.forEach(b => {
+          const isSelected = b === modeBtn;
+          const labelWrap = b.querySelector('.mode-label-wrap');
+          const icon = b.querySelector('.mode-icon');
+
+          b.setAttribute('aria-selected', isSelected);
+          if (isSelected) {
+            b.classList.remove('px-3', 'text-[#71717a]', 'dark:text-[#8e8e93]', 'hover:text-[#111113]', 'dark:hover:text-[#fafafa]');
+            b.classList.add('px-4', 'text-[#111113]', 'dark:text-[#fafafa]');
+            if (labelWrap) {
+              labelWrap.classList.remove('grid-cols-[0fr]', 'ml-0', 'opacity-0');
+              labelWrap.classList.add('grid-cols-[1fr]', 'ml-[6px]', 'opacity-100');
+            }
+            if (icon) icon.classList.add('scale-[1.03]');
+          } else {
+            b.classList.remove('px-4', 'text-[#111113]', 'dark:text-[#fafafa]');
+            b.classList.add('px-3', 'text-[#71717a]', 'dark:text-[#8e8e93]', 'hover:text-[#111113]', 'dark:hover:text-[#fafafa]');
+            if (labelWrap) {
+              labelWrap.classList.remove('grid-cols-[1fr]', 'ml-[6px]', 'opacity-100');
+              labelWrap.classList.add('grid-cols-[0fr]', 'ml-0', 'opacity-0');
+            }
+            if (icon) icon.classList.remove('scale-[1.03]');
+          }
+        });
+
+        updateModePill(modeBtn);
+        requestAnimationFrame(() => updateModePill(modeBtn));
+
+        if (mode === 'type') {
+          const spokenText = [...finalWords, ...interimWords].join(' ').trim();
+          isVoiceListening = false;
+          stopVoiceCapture();
+          stopWaveLoop();
+
+          voicePanel.classList.add('hidden', 'opacity-0', 'pointer-events-none');
+          voicePanel.classList.remove('flex', 'opacity-100', 'pointer-events-auto');
+
+          typePanel.classList.remove('hidden', 'pointer-events-none');
+          requestAnimationFrame(() => {
+            typePanel.classList.remove('opacity-0');
+            typePanel.classList.add('opacity-100', 'pointer-events-auto');
+          });
+
+          if (spokenText && chatInput) {
+            chatInput.value = chatInput.value.trim()
+              ? `${chatInput.value.trim()} ${spokenText}`
+              : spokenText;
+            finalWords = [];
+            interimWords = [];
+            renderLiveTranscript();
+            syncChatInputState();
+          }
+
+          requestAnimationFrame(() => {
+            if (chatInput) chatInput.focus();
+            syncSendButtonReadiness();
+          });
+        } else {
+          if (chatInput) chatInput.blur();
+          if (isAttachOpen) setAttachState(false);
+
+          finalWords = [];
+          interimWords = [];
+          isVoiceListening = true;
+          if (voiceStatusText) voiceStatusText.textContent = 'Listening';
+          renderLiveTranscript();
+
+          typePanel.classList.add('hidden', 'opacity-0', 'pointer-events-none');
+          typePanel.classList.remove('opacity-100', 'pointer-events-auto');
+
+          voicePanel.classList.remove('hidden', 'pointer-events-none');
+          voicePanel.classList.add('flex');
+          requestAnimationFrame(() => {
+            syncBarCanvasSize();
+            voicePanel.classList.remove('opacity-0');
+            voicePanel.classList.add('opacity-100', 'pointer-events-auto');
+            startWaveLoop();
+            pulseWaveform(0.24);
+          });
+
+          startVoiceCapture();
+        }
+      }
+
+      modeButtons.forEach(btn => {
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          setInputMode(btn);
+        });
+        btn.addEventListener('click', () => {
+          setInputMode(btn);
+        });
+      });
+
+      // Toggle voice listening cleanly on waveform tap
+      function setVoiceListeningState(listening) {
+        isVoiceListening = listening;
+        if (listening) {
+          if (voiceStatusText) voiceStatusText.textContent = 'Listening';
+          pulseWaveform(0.22);
+          renderLiveTranscript();
+          if (currentMode === 'voice') startVoiceCapture();
+        } else {
+          if (voiceStatusText) voiceStatusText.textContent = 'Paused — tap wave to resume';
+          if (interimWords.length > 0) {
+            finalWords.push(...interimWords);
+            interimWords = [];
+          }
+          stopVoiceCapture();
+          renderLiveTranscript();
+        }
+      }
+
+      if (waveStage) {
+        waveStage.addEventListener('click', () => {
+          setVoiceListeningState(!isVoiceListening);
+        });
+      }
+
+      if (editTranscriptBtn) {
+        editTranscriptBtn.addEventListener('click', () => {
+          const typeTabBtn = document.querySelector('.mode-btn[data-mode="type"]');
+          if (typeTabBtn) setInputMode(typeTabBtn);
+        });
+      }
+
+      if (clearTranscriptBtn) {
+        clearTranscriptBtn.addEventListener('click', () => {
+          clearTranscript();
+          if (isVoiceListening && currentMode === 'voice') {
+            startVoiceCapture();
+          }
+        });
+      }
+
+      // Ephemeral minimalist status pill feedback
+      function showEphemeralStatus(message) {
+        if (!statusToast || !statusToastText) return;
+        statusToastText.textContent = message;
+        statusToast.classList.remove('opacity-0');
+        statusToast.classList.add('opacity-100');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          statusToast.classList.remove('opacity-100');
+          statusToast.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      // Prevent browser focus ring on pointer press for header & dock buttons
+      [brandCapsule, themeBtn, plusBtn, attachBtn, ...noFocusRingBtns].forEach(el => {
+        if (el) {
+          el.addEventListener('pointerdown', (e) => e.preventDefault());
+        }
+      });
+
+      // Auto-resize textarea height smoothly
+      function syncChatInputState() {
+        if (!chatInput) return;
+        chatInput.style.height = 'auto';
+        chatInput.style.height = `${Math.min(chatInput.scrollHeight, 132)}px`;
+        syncSendButtonReadiness();
+      }
+
+      // Unified Submit Handler for both Type and Voice stages
+      function handleComposerSubmit() {
+        if (currentMode === 'type') {
+          const text = chatInput.value.trim();
+          if (!text) return;
+          const preview = text.length > 32 ? `${text.slice(0, 32)}…` : text;
+          chatInput.value = '';
+          syncChatInputState();
+          showEphemeralStatus(`Sent: "${preview}"`);
+        } else {
+          const spokenText = [...finalWords, ...interimWords].join(' ').trim();
+          if (!spokenText) {
+            showEphemeralStatus('Speak first to send');
+            return;
+          }
+          setVoiceListeningState(false);
+          if (transcriptTextBox) {
+            transcriptTextBox.classList.add('transcript-commit');
+            setTimeout(() => {
+              finalWords = [];
+              interimWords = [];
+              transcriptTextBox.classList.remove('transcript-commit');
+              renderLiveTranscript();
+            }, 320);
+          }
+          const preview = spokenText.length > 32 ? `${spokenText.slice(0, 32)}…` : spokenText;
+          showEphemeralStatus(`Sent: "${preview}"`);
+        }
+      }
+
+      if (chatInput) {
+        chatInput.addEventListener('input', syncChatInputState);
+        chatInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleComposerSubmit();
+          }
+        });
+      }
+
+      if (sendBtn) sendBtn.addEventListener('click', handleComposerSubmit);
+      if (voiceSendBtn) voiceSendBtn.addEventListener('click', handleComposerSubmit);
+
+      // Observe wave container cleanly for responsive resolution updates
+      if (waveStage) {
+        const waveResizeObserver = new ResizeObserver(() => syncBarCanvasSize());
+        waveResizeObserver.observe(waveStage);
+      }
+
+      // Clicking the Sherig brand capsule smoothly activates the Home tab
+      if (brandCapsule) {
+        brandCapsule.addEventListener('click', () => {
+          const homeBtn = document.querySelector('.nav-btn[data-tab="home"]');
+          if (homeBtn) setActiveTab(homeBtn);
+        });
+      }
+
+      // Keep active pills locked on font load, resize, or layout shifts
+      const resizeObserver = new ResizeObserver(() => {
+        updateActivePill(activeTabBtn);
+        updateModePill(activeModeBtn);
+      });
+      if (navContainer) resizeObserver.observe(navContainer);
+      navButtons.forEach(b => resizeObserver.observe(b));
+      if (modeSlider) resizeObserver.observe(modeSlider);
+      modeButtons.forEach(b => resizeObserver.observe(b));
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          updateActivePill(activeTabBtn);
+          updateModePill(activeModeBtn);
+        });
+      }
+      updateActivePill(activeTabBtn);
+      updateModePill(activeModeBtn);
+
+      // Monochrome Dark / Light Theme Toggle
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const isDark = htmlEl.classList.toggle('dark');
+          if (isDark) {
+            iconMoon.classList.remove('opacity-100', 'scale-100', 'rotate-0');
+            iconMoon.classList.add('opacity-0', 'scale-50', 'rotate-90');
+            iconSun.classList.remove('opacity-0', 'scale-50', '-rotate-90');
+            iconSun.classList.add('opacity-100', 'scale-100', 'rotate-0');
+          } else {
+            iconSun.classList.remove('opacity-100', 'scale-100', 'rotate-0');
+            iconSun.classList.add('opacity-0', 'scale-50', '-rotate-90');
+            iconMoon.classList.remove('opacity-0', 'scale-50', 'rotate-90');
+            iconMoon.classList.add('opacity-100', 'scale-100', 'rotate-0');
+          }
+        });
+      }
+
+      // Toggle Top Plus (+) Floating Menu
+      function setPopoverState(open) {
+        if (!plusBtn || !plusIcon || !plusPopover) return;
+        isPopoverOpen = open;
+        plusBtn.setAttribute('aria-expanded', open);
+        if (open) {
+          plusIcon.classList.remove('group-hover:rotate-90');
+          plusIcon.style.transform = 'rotate(45deg)';
+          plusPopover.classList.remove('opacity-0', 'scale-95', '-translate-y-1.5', 'pointer-events-none');
+          plusPopover.classList.add('opacity-100', 'scale-100', 'translate-y-0', 'pointer-events-auto');
+        } else {
+          plusIcon.style.transform = '';
+          plusIcon.classList.add('group-hover:rotate-90');
+          plusPopover.classList.remove('opacity-100', 'scale-100', 'translate-y-0', 'pointer-events-auto');
+          plusPopover.classList.add('opacity-0', 'scale-95', '-translate-y-1.5', 'pointer-events-none');
+        }
+      }
+
+      if (plusBtn) {
+        plusBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setPopoverState(!isPopoverOpen);
+          if (isAttachOpen) setAttachState(false);
+        });
+      }
+
+      popoverItems.forEach(item => {
+        item.addEventListener('click', () => setPopoverState(false));
+      });
+
+      // Toggle Bottom Composer Attachment (+) Menu
+      function setAttachState(open) {
+        isAttachOpen = open;
+        if (!attachBtn || !attachPopover || !attachIcon) return;
+        attachBtn.setAttribute('aria-expanded', open);
+        if (open) {
+          attachIcon.classList.remove('group-hover:rotate-90');
+          attachIcon.style.transform = 'rotate(45deg)';
+          attachPopover.classList.remove('opacity-0', 'scale-95', 'translate-y-1.5', 'pointer-events-none');
+          attachPopover.classList.add('opacity-100', 'scale-100', 'translate-y-0', 'pointer-events-auto');
+        } else {
+          attachIcon.style.transform = '';
+          attachIcon.classList.add('group-hover:rotate-90');
+          attachPopover.classList.remove('opacity-100', 'scale-100', 'translate-y-0', 'pointer-events-auto');
+          attachPopover.classList.add('opacity-0', 'scale-95', 'translate-y-1.5', 'pointer-events-none');
+        }
+      }
+
+      if (attachBtn) {
+        attachBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setAttachState(!isAttachOpen);
+          if (isPopoverOpen) setPopoverState(false);
+        });
+      }
+
+      attachItems.forEach(item => {
+        item.addEventListener('click', () => {
+          const actionLabel = item.getAttribute('data-attach') || 'Attachment ready';
+          setAttachState(false);
+          showEphemeralStatus(`${actionLabel} selected`);
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (isPopoverOpen && plusPopover && plusBtn && !plusPopover.contains(e.target) && !plusBtn.contains(e.target)) {
+          setPopoverState(false);
+        }
+        if (isAttachOpen && attachPopover && attachBtn && !attachPopover.contains(e.target) && !attachBtn.contains(e.target)) {
+          setAttachState(false);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
