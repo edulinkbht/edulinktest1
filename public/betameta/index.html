@@ -2206,16 +2206,16 @@ body.dark-theme .profile-header-right .profile-header-menu {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            min-height: 82px;
-            padding: 12px 20px;
+            min-height: 60px;
+            padding: 0 12px;
         }
 
         .voice-header-back-button {
             display: flex;
-            min-height: 56px;
+            min-height: 42px;
             align-items: center;
-            gap: 12px;
-            padding: 0 20px 0 16px;
+            gap: 8px;
+            padding: 0 14px 0 11px;
             border: 1px solid rgba(0, 0, 0, 0.08);
             border-radius: 999px;
             background: #f0f2f5;
@@ -2233,23 +2233,23 @@ body.dark-theme .profile-header-right .profile-header-menu {
         }
 
         .voice-header-back-button svg {
-            width: 25px;
-            height: 25px;
-            flex: 0 0 25px;
+            width: 22px;
+            height: 22px;
+            flex: 0 0 22px;
         }
 
         .voice-header-title {
-            font-size: 18px;
+            font-size: 15px;
             font-weight: 700;
-            letter-spacing: -0.45px;
+            letter-spacing: -0.25px;
             white-space: nowrap;
         }
 
         .voice-header-edit-button {
             display: flex;
-            width: 56px;
-            height: 56px;
-            flex: 0 0 56px;
+            width: 42px;
+            height: 42px;
+            flex: 0 0 42px;
             align-items: center;
             justify-content: center;
             border: 1px solid #e4e6eb;
@@ -2262,8 +2262,8 @@ body.dark-theme .profile-header-right .profile-header-menu {
         }
 
         .voice-header-edit-button svg {
-            width: 26px;
-            height: 26px;
+            width: 22px;
+            height: 22px;
         }
 
         .voice-header-back-button:focus-visible,
@@ -3770,9 +3770,12 @@ searchFooterBackBtn.addEventListener("click", () => {
 
 let voiceRecognition = null;
 let voiceIsListening = false;
+let voiceIsStarting = false;
+let voiceHasStarted = false;
 let voiceIsEditing = false;
 let voiceErrorMessage = "";
 let voiceTranscriptPrefix = "";
+let voiceStartRequestId = 0;
 let voiceMeterUnavailable = false;
 let voiceAudioStream = null;
 let voiceAudioContext = null;
@@ -3796,8 +3799,31 @@ function updateVoiceTranscript(value, animate = false) {
 
 function setVoiceListening(isListening) {
     voiceIsListening = isListening;
+    if (isListening) setVoiceStarting(false);
     voiceScreen.classList.toggle("is-listening", isListening);
-    voiceMicButton.setAttribute("aria-label", isListening ? "Stop listening" : "Start listening");
+    voiceMicButton.setAttribute(
+        "aria-label",
+        isListening ? "Stop listening" : (voiceIsStarting ? "Cancel voice input" : "Start listening")
+    );
+}
+
+function setVoiceStarting(isStarting) {
+    voiceIsStarting = isStarting;
+    voiceScreen.classList.toggle("is-starting", isStarting);
+    if (!voiceIsListening) {
+        voiceMicButton.setAttribute("aria-label", isStarting ? "Cancel voice input" : "Start listening");
+    }
+}
+
+function setVoiceEditing(isEditing) {
+    voiceIsEditing = isEditing;
+    voiceTranscript.readOnly = false;
+    voiceMicButton.disabled = isEditing;
+    voiceEditButton.setAttribute("aria-pressed", String(isEditing));
+    voiceEditButton.setAttribute("aria-label", isEditing ? "Finish editing transcript" : "Edit transcript");
+    voiceEditButton.innerHTML = isEditing
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
 }
 
 function resetVoiceWaveform() {
@@ -3838,7 +3864,7 @@ function stopVoiceMeter() {
 }
 
 function updateVoiceWaveform() {
-    if (!voiceAnalyser || !voiceFrequencyData || !voiceAudioContext || !voiceIsListening) return;
+    if (!voiceAnalyser || !voiceFrequencyData || !voiceAudioContext || (!voiceIsListening && !voiceIsStarting)) return;
 
     voiceAnalyser.getByteFrequencyData(voiceFrequencyData);
     const sampleRate = voiceAudioContext.sampleRate;
@@ -3881,53 +3907,88 @@ function updateVoiceWaveform() {
     voiceAnimationFrame = requestAnimationFrame(updateVoiceWaveform);
 }
 
-async function startVoiceMeter() {
+async function startVoiceMeter(requestId) {
     const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AudioContextConstructor) {
         voiceMeterUnavailable = true;
-        voiceStatus.textContent = "Live waveform isn't supported here. Voice input can still work.";
+        voiceStatus.textContent = "Live waveform isn't available here. Speech input can still work.";
         return;
     }
 
+    let context = null;
+    let stream = null;
     try {
-        voiceAudioContext = new AudioContextConstructor();
-        voiceAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (!voiceIsListening || !appRoot.classList.contains("voice-active")) {
-            stopVoiceMeter();
+        context = new AudioContextConstructor();
+        const resumeResult = context.state === "suspended"
+            ? context.resume().then(() => null, (error) => error)
+            : Promise.resolve(null);
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const resumeError = await resumeResult;
+        if (resumeError) throw resumeError;
+
+        if (requestId !== voiceStartRequestId || !voiceIsStarting || !appRoot.classList.contains("voice-active")) {
+            stream.getTracks().forEach((track) => track.stop());
+            if (context.state !== "closed") await context.close();
             return;
         }
 
-        if (voiceAudioContext.state === "suspended") {
-            await voiceAudioContext.resume();
-        }
-        voiceAnalyser = voiceAudioContext.createAnalyser();
-        voiceAnalyser.fftSize = 2048;
-        voiceAnalyser.smoothingTimeConstant = 0.72;
-        voiceFrequencyData = new Uint8Array(voiceAnalyser.frequencyBinCount);
-        voiceAudioSource = voiceAudioContext.createMediaStreamSource(voiceAudioStream);
-        voiceAudioSource.connect(voiceAnalyser);
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.72;
+        const source = context.createMediaStreamSource(stream);
+        source.connect(analyser);
+
+        voiceAudioContext = context;
+        voiceAudioStream = stream;
+        voiceAnalyser = analyser;
+        voiceFrequencyData = new Uint8Array(analyser.frequencyBinCount);
+        voiceAudioSource = source;
+        context = null;
+        stream = null;
         updateVoiceWaveform();
     } catch (error) {
-        stopVoiceMeter();
-        voiceMeterUnavailable = true;
-        voiceStatus.textContent = "Allow microphone access for the live waveform. Voice input can still work.";
-        console.error("Unable to start the live voice waveform.", error);
+        if (stream) stream.getTracks().forEach((track) => track.stop());
+        if (context && context.state !== "closed") {
+            context.close().catch((closeError) => {
+                console.error("Unable to close the voice waveform audio context.", closeError);
+            });
+        }
+        if (requestId === voiceStartRequestId) {
+            voiceMeterUnavailable = true;
+            voiceStatus.textContent = "Microphone access is needed for the live waveform. Speech input will still be attempted.";
+            console.error("Unable to start the live voice waveform.", error);
+        }
     }
 }
 
 function startVoiceRecognition() {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
-        voiceStatus.textContent = "Speech recognition isn't available here. Tap edit to type your search.";
+        voiceMeterUnavailable = true;
+        setVoiceEditing(true);
+        voiceStatus.textContent = "Speech recognition isn't supported here. Type below or use your keyboard's microphone.";
+        voiceTranscript.focus();
         return;
     }
 
+    if (voiceIsStarting || voiceIsListening) return;
     voiceTranscriptPrefix = voiceTranscript.value.trim();
     if (voiceTranscriptPrefix) voiceTranscriptPrefix += " ";
     voiceErrorMessage = "";
     voiceMeterUnavailable = false;
 
-    const recognition = new Recognition();
+    let recognition;
+    try {
+        recognition = new Recognition();
+    } catch (error) {
+        setVoiceEditing(true);
+        voiceStatus.textContent = "Couldn't prepare speech input. Type below or use your keyboard's microphone.";
+        voiceTranscript.focus();
+        console.error("Unable to create speech recognition.", error);
+        return;
+    }
+
+    const requestId = ++voiceStartRequestId;
     voiceRecognition = recognition;
     recognition.continuous = true;
     recognition.interimResults = true;
@@ -3935,6 +3996,8 @@ function startVoiceRecognition() {
 
     recognition.onstart = () => {
         if (voiceRecognition !== recognition) return;
+        voiceHasStarted = true;
+        setVoiceStarting(false);
         setVoiceListening(true);
         voiceStatus.textContent = voiceMeterUnavailable
             ? "Listening, but the live waveform is unavailable."
@@ -3965,16 +4028,28 @@ function startVoiceRecognition() {
         const messages = {
             "not-allowed": "Microphone access is blocked. Allow it in your browser settings, or edit the text.",
             "service-not-allowed": "Speech recognition is unavailable. You can still edit the text.",
-            "no-speech": "No speech was detected. Tap the microphone to try again."
+            "no-speech": "No speech was detected. Tap the microphone to try again.",
+            "audio-capture": "The microphone isn't available. Check access or type below.",
+            "network": "Speech recognition couldn't connect. Type below or try again.",
+            "language-not-supported": "Speech recognition doesn't support this language here. Type below instead.",
+            "aborted": "Voice input was stopped."
         };
         voiceErrorMessage = messages[event.error] || "Voice input stopped unexpectedly. Tap the microphone to try again.";
+        voiceHasStarted = false;
         voiceStatus.textContent = voiceErrorMessage;
+        setVoiceStarting(false);
         setVoiceListening(false);
         stopVoiceMeter();
+        if (["not-allowed", "service-not-allowed", "audio-capture"].includes(event.error)) {
+            setVoiceEditing(true);
+            voiceTranscript.focus();
+        }
     };
 
     recognition.onend = () => {
         if (voiceRecognition !== recognition) return;
+        voiceHasStarted = false;
+        setVoiceStarting(false);
         setVoiceListening(false);
         stopVoiceMeter();
         if (!voiceErrorMessage && !voiceIsEditing) {
@@ -3986,22 +4061,43 @@ function startVoiceRecognition() {
         }
     };
 
-    voiceStatus.textContent = "Starting microphone…";
-    setVoiceListening(true);
-    try {
-        recognition.start();
-        void startVoiceMeter();
-    } catch (error) {
-        setVoiceListening(false);
-        stopVoiceMeter();
-        voiceStatus.textContent = "Couldn't start voice input. Tap the microphone to try again.";
-        console.error("Unable to start voice recognition.", error);
-    }
+    setVoiceStarting(true);
+    setVoiceListening(false);
+    voiceStatus.textContent = "Requesting microphone access…";
+    void startVoiceMeter(requestId).then(() => {
+        if (requestId !== voiceStartRequestId || voiceRecognition !== recognition) return;
+        try {
+            voiceHasStarted = true;
+            recognition.start();
+        } catch (error) {
+            voiceHasStarted = false;
+            setVoiceStarting(false);
+            setVoiceListening(false);
+            stopVoiceMeter();
+            voiceStatus.textContent = "Couldn't start speech input. Check microphone access or type below.";
+            console.error("Unable to start speech recognition.", error);
+        }
+    });
 }
 
 function stopVoiceRecognition() {
-    if (voiceRecognition && voiceIsListening) {
-        voiceRecognition.stop();
+    const recognition = voiceRecognition;
+    const wasListening = voiceIsListening;
+    const hasStarted = voiceHasStarted;
+    voiceStartRequestId += 1;
+    voiceRecognition = null;
+    voiceHasStarted = false;
+    setVoiceStarting(false);
+    if (recognition && hasStarted) {
+        try {
+            if (wasListening) {
+                recognition.stop();
+            } else if (typeof recognition.abort === "function") {
+                recognition.abort();
+            }
+        } catch (error) {
+            console.error("Unable to stop speech recognition.", error);
+        }
     }
     setVoiceListening(false);
     stopVoiceMeter();
@@ -4010,12 +4106,8 @@ function stopVoiceRecognition() {
 function closeVoiceScreen() {
     stopVoiceRecognition();
     voiceRecognition = null;
-    voiceIsEditing = false;
+    setVoiceEditing(false);
     voiceTranscript.readOnly = true;
-    voiceMicButton.disabled = false;
-    voiceEditButton.setAttribute("aria-label", "Edit transcript");
-    voiceEditButton.setAttribute("aria-pressed", "false");
-    voiceEditButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
     appRoot.classList.remove("voice-active");
     document.body.classList.remove("voice-open");
     voiceScreen.setAttribute("aria-hidden", "true");
@@ -4027,10 +4119,9 @@ function openVoiceScreen() {
         return;
     }
     if (isSearchFocused) exitSearchFocus();
-    voiceIsEditing = false;
-    voiceTranscript.readOnly = true;
+    setVoiceEditing(false);
     updateVoiceTranscript("");
-    voiceStatus.textContent = "Listening…";
+    voiceStatus.textContent = "Preparing voice input…";
     appRoot.classList.add("voice-active");
     document.body.classList.add("voice-open");
     voiceScreen.setAttribute("aria-hidden", "false");
@@ -4041,21 +4132,22 @@ voiceSearchButton.addEventListener("click", openVoiceScreen);
 voiceBackButton.addEventListener("click", closeVoiceScreen);
 
 voiceEditButton.addEventListener("click", () => {
-    voiceIsEditing = !voiceIsEditing;
-    voiceTranscript.readOnly = !voiceIsEditing;
-    voiceMicButton.disabled = voiceIsEditing;
-    voiceEditButton.setAttribute("aria-pressed", String(voiceIsEditing));
-    voiceEditButton.setAttribute("aria-label", voiceIsEditing ? "Finish editing transcript" : "Edit transcript");
-    voiceEditButton.innerHTML = voiceIsEditing
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>'
-        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
-    if (voiceIsEditing) {
+    if (!voiceIsEditing) {
         stopVoiceRecognition();
+        setVoiceEditing(true);
         voiceStatus.textContent = "Edit your words, then use the text to search.";
         voiceTranscript.focus();
     } else {
+        setVoiceEditing(false);
         voiceTranscript.blur();
     }
+});
+
+voiceTranscript.addEventListener("focus", () => {
+    if (voiceIsEditing) return;
+    if (voiceIsListening || voiceIsStarting) stopVoiceRecognition();
+    setVoiceEditing(true);
+    voiceStatus.textContent = "Type your search here, then use the text.";
 });
 
 voiceTranscript.addEventListener("input", () => {
@@ -4063,9 +4155,12 @@ voiceTranscript.addEventListener("input", () => {
 });
 
 voiceMicButton.addEventListener("click", () => {
-    if (voiceIsListening) {
+    if (voiceIsListening || voiceIsStarting) {
+        const wasStarting = voiceIsStarting;
         stopVoiceRecognition();
-        voiceStatus.textContent = "Tap the microphone to keep speaking.";
+        voiceStatus.textContent = wasStarting
+            ? "Microphone request cancelled."
+            : "Tap the microphone to keep speaking.";
     } else {
         startVoiceRecognition();
     }
