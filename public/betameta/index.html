@@ -394,9 +394,10 @@ body {
 .search-wikipedia-results .search-result-heading {
     margin: 0 0 8px;
     color: #77777e;
-    font-size: 11px;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
 }
 
@@ -420,11 +421,20 @@ body {
     line-height: 1.55;
 }
 
-.wikipedia-result p {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+.wikipedia-see-more {
+    display: inline;
+    margin-left: 5px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent-blue);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.wikipedia-see-more[hidden] {
+    display: none;
 }
 
 .related-searches {
@@ -434,7 +444,7 @@ body {
 .related-search-heading {
     margin-bottom: 8px;
     color: #77777e;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
 }
 
@@ -452,7 +462,7 @@ body {
     background: #fff;
     color: #333338;
     font: inherit;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
     text-align: left;
     cursor: pointer;
@@ -3038,7 +3048,7 @@ async function loadWikipediaResults(query, requestId) {
         prop: "extracts",
         exintro: "1",
         explaintext: "1",
-        exsentences: "3",
+        exsentences: "10",
         format: "json",
         origin: "*"
     });
@@ -3083,7 +3093,31 @@ async function loadWikipediaResults(query, requestId) {
         link.rel = "noopener noreferrer";
         link.textContent = primaryArticle.title;
         const description = document.createElement("p");
-        description.textContent = primaryArticle.extract;
+        const answerText = document.createElement("span");
+        answerText.id = `wikipedia-answer-${primaryArticle.pageid}`;
+        const seeMoreButton = document.createElement("button");
+        seeMoreButton.className = "wikipedia-see-more";
+        seeMoreButton.type = "button";
+        seeMoreButton.textContent = "See more";
+        seeMoreButton.setAttribute("aria-expanded", "false");
+        seeMoreButton.setAttribute("aria-controls", answerText.id);
+
+        const sentences = (primaryArticle.extract.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [primaryArticle.extract])
+            .map((sentence) => sentence.trim())
+            .filter(Boolean);
+        let visibleSentenceCount = Math.min(2, sentences.length);
+        function renderVisibleAnswer() {
+            answerText.textContent = sentences.slice(0, visibleSentenceCount).join(" ");
+            seeMoreButton.hidden = visibleSentenceCount >= sentences.length;
+            seeMoreButton.setAttribute("aria-expanded", String(visibleSentenceCount > 2));
+        }
+
+        seeMoreButton.addEventListener("click", () => {
+            visibleSentenceCount = Math.min(sentences.length, visibleSentenceCount + 2);
+            renderVisibleAnswer();
+        });
+        renderVisibleAnswer();
+        description.append(answerText, seeMoreButton);
         article.append(link, description);
         wikipediaResults.appendChild(article);
 
