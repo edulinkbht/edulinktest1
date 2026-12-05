@@ -346,6 +346,10 @@ body {
     background: #171717;
 }
 
+.search-result-panel {
+    min-height: 48vh;
+}
+
 .search-result-panel[hidden] {
     display: none !important;
 }
@@ -3124,18 +3128,20 @@ function updateSearchResults() {
 
 searchResultTabs.forEach((tab) => {
     tab.addEventListener("click", () => {
+        if (suppressSearchTabClick) return;
         setSearchResultTab(tab.dataset.searchTab);
     });
 });
 
 let searchSwipeStart = null;
 searchResults.addEventListener("pointerdown", (event) => {
-    if ((event.pointerType === "mouse" && event.button !== 0) || event.target.closest("button, a")) return;
-    searchSwipeStart = { x: event.clientX, y: event.clientY };
+    if ((event.pointerType === "mouse" && event.button !== 0) || event.target.closest("a, .related-search-button")) return;
+    searchSwipeStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
 });
 
+let suppressSearchTabClick = false;
 window.addEventListener("pointerup", (event) => {
-    if (!searchSwipeStart) return;
+    if (!searchSwipeStart || event.pointerId !== searchSwipeStart.pointerId) return;
     const deltaX = event.clientX - searchSwipeStart.x;
     const deltaY = event.clientY - searchSwipeStart.y;
     searchSwipeStart = null;
@@ -3145,7 +3151,11 @@ window.addEventListener("pointerup", (event) => {
     const currentIndex = tabNames.indexOf(activeSearchResultTab);
     const nextIndex = currentIndex + (deltaX < 0 ? 1 : -1);
     if (nextIndex >= 0 && nextIndex < tabNames.length) {
+        suppressSearchTabClick = true;
         setSearchResultTab(tabNames[nextIndex]);
+        setTimeout(() => {
+            suppressSearchTabClick = false;
+        }, 250);
     }
 });
 
