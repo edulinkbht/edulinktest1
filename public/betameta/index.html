@@ -312,8 +312,6 @@ body {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     border-bottom: 1px solid #e8e8eb;
-    margin-left: 12px;
-    margin-right: 12px;
     margin-bottom: 18px;
 }
 
@@ -368,7 +366,7 @@ body {
 }
 
 .search-result-heading {
-    margin: 4px 12px 12px;
+    margin: 4px 0 12px;
     color: #242428;
     font-size: 14px;
     font-weight: 700;
@@ -378,9 +376,8 @@ body {
 .search-wikipedia-results {
     display: grid;
     gap: 0;
-    margin: 0 12px 22px;
+    margin: 0 0 22px;
     padding: 16px;
-    border: 1px solid #e7e8eb;
     border-radius: 16px;
     background: #f5f6f7;
 }
@@ -396,10 +393,6 @@ body {
 
 .wikipedia-result {
     padding: 8px 0;
-}
-
-.wikipedia-result + .wikipedia-result {
-    border-top: 1px solid #e8e8eb;
 }
 
 .wikipedia-result a {
@@ -425,6 +418,38 @@ body {
     -webkit-line-clamp: 2;
 }
 
+.related-searches {
+    margin-top: 14px;
+}
+
+.related-search-heading {
+    margin-bottom: 8px;
+    color: #77777e;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.related-search-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.related-search-button {
+    max-width: 100%;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    color: #333338;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
 .feed-grid > .search-result-message {
     grid-column: 1 / -1;
 }
@@ -433,8 +458,7 @@ body {
     margin: 14px 2px;
 }
 
-body.dark-theme .search-result-tabs,
-body.dark-theme .wikipedia-result + .wikipedia-result {
+body.dark-theme .search-result-tabs {
     border-color: var(--theme-border);
 }
 
@@ -453,7 +477,6 @@ body.dark-theme .search-result-tab.active::after {
 
 body.dark-theme .search-wikipedia-results {
     background: var(--theme-surface);
-    border-color: var(--theme-border);
 }
 
 body.dark-theme .search-result-heading {
@@ -462,6 +485,15 @@ body.dark-theme .search-result-heading {
 
 body.dark-theme .search-wikipedia-results .search-result-heading {
     color: var(--theme-muted);
+}
+
+body.dark-theme .related-search-heading {
+    color: var(--theme-muted);
+}
+
+body.dark-theme .related-search-button {
+    background: var(--theme-control);
+    color: var(--theme-text);
 }
 
 body.dark-theme .search-result-heading,
@@ -2974,7 +3006,7 @@ async function loadWikipediaResults(query, requestId) {
         action: "query",
         generator: "search",
         gsrsearch: query,
-        gsrlimit: "1",
+        gsrlimit: "4",
         prop: "extracts",
         exintro: "1",
         explaintext: "1",
@@ -2997,7 +3029,7 @@ async function loadWikipediaResults(query, requestId) {
         const pagesObject = data.query && data.query.pages ? data.query.pages : {};
         const pages = Object.values(pagesObject)
             .sort((a, b) => Number(a.index || 0) - Number(b.index || 0))
-            .slice(0, 3);
+            .slice(0, 4);
 
         wikipediaResults.replaceChildren();
         const heading = document.createElement("div");
@@ -3014,19 +3046,46 @@ async function loadWikipediaResults(query, requestId) {
             return;
         }
 
-        articles.forEach((page) => {
-            const article = document.createElement("article");
-            article.className = "wikipedia-result";
-            const link = document.createElement("a");
-            link.href = `https://en.wikipedia.org/?curid=${encodeURIComponent(page.pageid)}`;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            link.textContent = page.title;
-            const description = document.createElement("p");
-            description.textContent = page.extract;
-            article.append(link, description);
-            wikipediaResults.appendChild(article);
-        });
+        const primaryArticle = articles[0];
+        const article = document.createElement("article");
+        article.className = "wikipedia-result";
+        const link = document.createElement("a");
+        link.href = `https://en.wikipedia.org/?curid=${encodeURIComponent(primaryArticle.pageid)}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = primaryArticle.title;
+        const description = document.createElement("p");
+        description.textContent = primaryArticle.extract;
+        article.append(link, description);
+        wikipediaResults.appendChild(article);
+
+        const relatedPages = pages
+            .filter((page) => page.pageid !== primaryArticle.pageid)
+            .slice(0, 3);
+        if (relatedPages.length) {
+            const relatedSection = document.createElement("div");
+            relatedSection.className = "related-searches";
+            const relatedHeading = document.createElement("div");
+            relatedHeading.className = "related-search-heading";
+            relatedHeading.textContent = "Related searches";
+            const relatedList = document.createElement("div");
+            relatedList.className = "related-search-list";
+
+            relatedPages.forEach((page) => {
+                const relatedButton = document.createElement("button");
+                relatedButton.className = "related-search-button";
+                relatedButton.type = "button";
+                relatedButton.textContent = page.title;
+                relatedButton.addEventListener("click", () => {
+                    searchInput.value = page.title;
+                    updateSearchResults();
+                });
+                relatedList.appendChild(relatedButton);
+            });
+
+            relatedSection.append(relatedHeading, relatedList);
+            wikipediaResults.appendChild(relatedSection);
+        }
     } catch (error) {
         if (error.name === "AbortError") return;
         if (requestId !== wikipediaRequestId) return;
