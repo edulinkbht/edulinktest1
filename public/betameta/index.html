@@ -7,7 +7,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@400;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
 
 <style>
 /* ================================
@@ -394,7 +394,7 @@ body {
 .search-wikipedia-results .search-result-heading {
     margin: 0 0 8px;
     color: #77777e;
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-family: 'Merriweather', serif;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -407,8 +407,9 @@ body {
 
 .wikipedia-result a {
     color: inherit;
+    font-family: 'Merriweather', serif;
     font-size: 16px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.3px;
     text-decoration: none;
 }
@@ -3105,15 +3106,21 @@ async function loadWikipediaResults(query, requestId) {
         const sentences = (primaryArticle.extract.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [primaryArticle.extract])
             .map((sentence) => sentence.trim())
             .filter(Boolean);
-        let visibleSentenceCount = Math.min(2, sentences.length);
+        const initialSentenceCount = Math.min(2, sentences.length);
+        let visibleSentenceCount = initialSentenceCount;
         function renderVisibleAnswer() {
             answerText.textContent = sentences.slice(0, visibleSentenceCount).join(" ");
-            seeMoreButton.hidden = visibleSentenceCount >= sentences.length;
-            seeMoreButton.setAttribute("aria-expanded", String(visibleSentenceCount > 2));
+            const isExpanded = visibleSentenceCount > initialSentenceCount;
+            const isFullyExpanded = visibleSentenceCount >= sentences.length;
+            seeMoreButton.hidden = sentences.length <= initialSentenceCount;
+            seeMoreButton.textContent = isFullyExpanded ? "See less" : "See more";
+            seeMoreButton.setAttribute("aria-expanded", String(isExpanded));
         }
 
         seeMoreButton.addEventListener("click", () => {
-            visibleSentenceCount = Math.min(sentences.length, visibleSentenceCount + 2);
+            visibleSentenceCount = visibleSentenceCount >= sentences.length
+                ? initialSentenceCount
+                : Math.min(sentences.length, visibleSentenceCount + 2);
             renderVisibleAnswer();
         });
         renderVisibleAnswer();
