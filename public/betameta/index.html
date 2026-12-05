@@ -3926,7 +3926,9 @@ async function startVoiceMeter(requestId) {
         const resumeError = await resumeResult;
         if (resumeError) throw resumeError;
 
-        if (requestId !== voiceStartRequestId || !voiceIsStarting || !appRoot.classList.contains("voice-active")) {
+        if (requestId !== voiceStartRequestId ||
+            (!voiceIsStarting && !voiceIsListening) ||
+            !appRoot.classList.contains("voice-active")) {
             stream.getTracks().forEach((track) => track.stop());
             if (context.state !== "closed") await context.close();
             return;
@@ -4002,6 +4004,7 @@ function startVoiceRecognition() {
         voiceStatus.textContent = voiceMeterUnavailable
             ? "Listening, but the live waveform is unavailable."
             : "Listening…";
+        void startVoiceMeter(requestId);
     };
 
     recognition.onresult = (event) => {
@@ -4040,7 +4043,7 @@ function startVoiceRecognition() {
         setVoiceStarting(false);
         setVoiceListening(false);
         stopVoiceMeter();
-        if (["not-allowed", "service-not-allowed", "audio-capture"].includes(event.error)) {
+        if (["not-allowed", "service-not-allowed", "audio-capture", "network"].includes(event.error)) {
             setVoiceEditing(true);
             voiceTranscript.focus();
         }
@@ -4064,20 +4067,18 @@ function startVoiceRecognition() {
     setVoiceStarting(true);
     setVoiceListening(false);
     voiceStatus.textContent = "Requesting microphone access…";
-    void startVoiceMeter(requestId).then(() => {
-        if (requestId !== voiceStartRequestId || voiceRecognition !== recognition) return;
-        try {
-            voiceHasStarted = true;
-            recognition.start();
-        } catch (error) {
-            voiceHasStarted = false;
-            setVoiceStarting(false);
-            setVoiceListening(false);
-            stopVoiceMeter();
-            voiceStatus.textContent = "Couldn't start speech input. Check microphone access or type below.";
-            console.error("Unable to start speech recognition.", error);
-        }
-    });
+    try {
+        voiceHasStarted = true;
+        recognition.start();
+    } catch (error) {
+        voiceHasStarted = false;
+        setVoiceStarting(false);
+        setVoiceListening(false);
+        voiceStatus.textContent = "Couldn't start speech input. Check microphone access or type below.";
+        setVoiceEditing(true);
+        voiceTranscript.focus();
+        console.error("Unable to start speech recognition.", error);
+    }
 }
 
 function stopVoiceRecognition() {
