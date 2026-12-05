@@ -124,7 +124,8 @@ body {
 .search-top-row {
     display: flex;
     align-items: center;
-    height: calc(60px + env(safe-area-inset-top));
+    height: auto;
+    min-height: calc(60px + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) 12px 0;
     gap: 12px;
     background: #fff;
@@ -140,12 +141,14 @@ body {
 
 .search-box {
     flex: 1;
+    align-self: flex-start;
     display: flex;
     align-items: center;
     background: #f0f2f5;
-    height: 48px;
+    min-height: 48px;
     border-radius: 24px;
-    padding: 0 16px;
+    padding: 10px 16px;
+    margin-top: 6px;
     gap: 10px;
 }
 
@@ -155,18 +158,24 @@ body {
     height: 20px;
 }
 
-.search-box input {
+.search-box textarea {
     flex: 1;
+    min-width: 0;
+    height: 20px;
+    max-height: 60px;
     border: none;
     background: transparent;
     outline: none;
     font-family: inherit;
     font-size: 15px;
     font-weight: 500;
+    line-height: 20px;
     color: #111;
+    resize: none;
+    overflow-y: hidden;
 }
 
-.search-box input::placeholder {
+.search-box textarea::placeholder {
     color: #8e8e93;
     font-weight: 500;
 }
@@ -1210,7 +1219,8 @@ svg.icon-outline, svg.icon-filled {
     }
 
     .search-top-row {
-        height: calc(76px + env(safe-area-inset-top));
+        height: auto;
+        min-height: calc(76px + env(safe-area-inset-top));
         padding-top: calc(16px + env(safe-area-inset-top));
     }
 
@@ -1474,7 +1484,7 @@ body.dark-theme .search-footer {
 
 body.dark-theme .brand-name,
 body.dark-theme .header-btn,
-body.dark-theme .search-box input,
+body.dark-theme .search-box textarea,
 body.dark-theme .profile-header-title,
 body.dark-theme .profile-header-control,
 body.dark-theme .profile-display-name,
@@ -1564,7 +1574,7 @@ body.dark-theme .sidebar-brand img {
     filter: brightness(0) invert(1);
 }
 
-body.dark-theme .search-box input::placeholder {
+body.dark-theme .search-box textarea::placeholder {
     color: var(--theme-muted);
 }
 
@@ -1899,7 +1909,7 @@ body.dark-theme .profile-header-right .profile-header-menu {
             <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
                 <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M20 11.5c0 2.35-.95 4.47-2.49 6.01S13.85 20 11.5 20C6.81 20 3 16.19 3 11.5S6.81 3 11.5 3 20 6.81 20 11.5"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="m21 21-3.49-3.49"/>
             </svg>
-            <input type="text" id="searchInput" placeholder="Search EduLink...">
+            <textarea id="searchInput" rows="1" placeholder="Search EduLink..." aria-label="Search EduLink"></textarea>
             <div class="search-divider"></div>
             <svg class="camera-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
                 <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2 11c0-2.8 0-4.2.54-5.27.48-.94 1.25-1.71 2.19-2.19C5.8 3 7.2 3 10 3h4c2.8 0 4.2 0 5.27.54.94.48 1.71 1.25 2.19 2.19C22 6.8 22 8.2 22 11v2c0 2.8 0 4.2-.54 5.27-.48.94-1.25 1.71-2.19 2.19C18.2 21 16.8 21 14 21h-4c-2.8 0-4.2 0-5.27-.54-.94-.48-1.71-1.25-2.19-2.19C2 17.2 2 15.8 2 13z"/>
@@ -2705,6 +2715,16 @@ const searchFooterBackBtn = document.getElementById("searchFooterBackBtn");
 const searchFooter = document.getElementById("searchFooter");
 const searchCategoriesContainer = document.querySelector(".search-categories");
 const categoryPills = [...document.querySelectorAll(".search-footer .category-pill")];
+
+function resizeSearchInput() {
+    const maxHeight = 60;
+    searchInput.style.height = "auto";
+    searchInput.style.height = `${Math.min(searchInput.scrollHeight, maxHeight)}px`;
+    searchInput.style.overflowY = searchInput.scrollHeight > maxHeight ? "auto" : "hidden";
+}
+
+searchInput.addEventListener("input", resizeSearchInput);
+searchInput.addEventListener("focus", resizeSearchInput);
 
 function updateSearchFooterCategoryFade() {
     const maxScroll = searchCategoriesContainer.scrollWidth - searchCategoriesContainer.clientWidth;
