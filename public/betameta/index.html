@@ -3016,6 +3016,18 @@ function showWikipediaMessage(message) {
     wikipediaResults.append(heading, status);
 }
 
+function hideSearchResultsUntilSubmit() {
+    clearTimeout(searchDebounceTimer);
+    wikipediaRequestId += 1;
+    if (wikipediaRequestController) {
+        wikipediaRequestController.abort();
+        wikipediaRequestController = null;
+    }
+
+    searchContent.classList.remove("has-query");
+    searchResults.hidden = true;
+}
+
 async function loadWikipediaResults(query, requestId) {
     wikipediaRequestController = new AbortController();
     const params = new URLSearchParams({
@@ -3113,7 +3125,7 @@ async function loadWikipediaResults(query, requestId) {
 function updateSearchResults() {
     const query = searchInput.value.trim();
     const hasQuery = query.length > 0;
-    const isStartingQuery = !lastSearchQuery && hasQuery;
+    const isNewQuery = query !== lastSearchQuery;
     lastSearchQuery = query;
 
     clearTimeout(searchDebounceTimer);
@@ -3127,7 +3139,7 @@ function updateSearchResults() {
     searchResults.hidden = !hasQuery;
     if (!hasQuery) return;
 
-    if (isStartingQuery) setSearchResultTab("top");
+    if (isNewQuery) setSearchResultTab("top");
     renderMockPosts(topPostResults, 2);
     renderMockPosts(searchPostResults, 6);
     showWikipediaMessage("Searching Wikipedia…");
@@ -3241,9 +3253,13 @@ function exitSearchFocus() {
 
 searchInput.addEventListener("focus", () => {
     enterSearchFocus();
+});
+searchInput.addEventListener("input", hideSearchResultsUntilSubmit);
+searchInput.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
     updateSearchResults();
 });
-searchInput.addEventListener("input", updateSearchResults);
 searchBackBtn.addEventListener("click", () => {
     searchInput.value = "";
     updateSearchResults();
