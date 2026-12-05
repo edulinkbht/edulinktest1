@@ -417,9 +417,24 @@ body {
 .wikipedia-result p,
 .search-result-message {
     margin-top: 5px;
-    color: #77777e;
     font-size: 14px;
     line-height: 1.55;
+}
+
+.wikipedia-result p {
+    overflow: hidden;
+    color: #111;
+    transition: max-height 0.32s ease;
+}
+
+.wikipedia-result a {
+    color: #111;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wikipedia-result p {
+        transition: none;
+    }
 }
 
 .wikipedia-see-more {
@@ -445,8 +460,9 @@ body {
 .related-search-heading {
     margin-bottom: 8px;
     color: #77777e;
-    font-size: 13px;
-    font-weight: 600;
+    font-family: 'Merriweather', serif;
+    font-size: 14px;
+    font-weight: 700;
 }
 
 .related-search-list {
@@ -461,10 +477,10 @@ body {
     border: 0;
     border-radius: 999px;
     background: #fff;
-    color: #333338;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
+    color: #111;
+    font-family: 'Merriweather', serif;
+    font-size: 15px;
+    font-weight: 700;
     text-align: left;
     cursor: pointer;
     overflow-wrap: anywhere;
@@ -516,8 +532,12 @@ body.dark-theme .related-search-button {
     color: var(--theme-text);
 }
 
-body.dark-theme .search-result-heading,
 body.dark-theme .wikipedia-result p,
+body.dark-theme .wikipedia-result a {
+    color: var(--theme-text);
+}
+
+body.dark-theme .search-result-heading,
 body.dark-theme .search-result-message {
     color: var(--theme-muted);
 }
@@ -3108,20 +3128,40 @@ async function loadWikipediaResults(query, requestId) {
             .filter(Boolean);
         const initialSentenceCount = Math.min(2, sentences.length);
         let visibleSentenceCount = initialSentenceCount;
-        function renderVisibleAnswer() {
+        function renderVisibleAnswer(animate = false) {
+            if (animate) {
+                description.style.maxHeight = `${description.getBoundingClientRect().height}px`;
+                description.offsetHeight;
+            }
+
             answerText.textContent = sentences.slice(0, visibleSentenceCount).join(" ");
             const isExpanded = visibleSentenceCount > initialSentenceCount;
             const isFullyExpanded = visibleSentenceCount >= sentences.length;
             seeMoreButton.hidden = sentences.length <= initialSentenceCount;
             seeMoreButton.textContent = isFullyExpanded ? "See less" : "See more";
             seeMoreButton.setAttribute("aria-expanded", String(isExpanded));
+
+            if (!animate) return;
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                description.style.maxHeight = "none";
+                return;
+            }
+
+            description.ontransitionend = (event) => {
+                if (event.propertyName !== "max-height") return;
+                description.style.maxHeight = "none";
+                description.ontransitionend = null;
+            };
+            requestAnimationFrame(() => {
+                description.style.maxHeight = `${description.scrollHeight}px`;
+            });
         }
 
         seeMoreButton.addEventListener("click", () => {
             visibleSentenceCount = visibleSentenceCount >= sentences.length
                 ? initialSentenceCount
                 : Math.min(sentences.length, visibleSentenceCount + 2);
-            renderVisibleAnswer();
+            renderVisibleAnswer(true);
         });
         renderVisibleAnswer();
         description.append(answerText, seeMoreButton);
