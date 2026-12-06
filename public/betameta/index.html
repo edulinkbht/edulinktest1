@@ -3400,6 +3400,7 @@ const sidebarCollapseLabel = document.getElementById("sidebarCollapseLabel");
 const themeToggleButton = document.getElementById("themeToggleButton");
 const profileMenuButton = document.getElementById("profileMenuBtn");
 const tabletSidebarMedia = window.matchMedia("(min-width: 768px) and (max-width: 1199.98px)");
+const desktopSidebarMedia = window.matchMedia("(min-width: 1200px)");
 const phoneViewportMedia = window.matchMedia("(max-width: 767.98px)");
 let sidebarCollapseOverride = null;
 
@@ -3438,7 +3439,9 @@ function setSidebarMenuOpen(isOpen) {
 }
 
 function updateSidebarCollapsedState() {
-    const isCollapsed = tabletSidebarMedia.matches || sidebarCollapseOverride === true;
+    const collapseForSearch = desktopSidebarMedia.matches && appRoot.classList.contains("search-active");
+    const isCollapsed = tabletSidebarMedia.matches ||
+        (sidebarCollapseOverride === null ? collapseForSearch : sidebarCollapseOverride);
     nav.classList.toggle("sidebar-collapsed", isCollapsed);
     sidebarCollapseLabel.textContent = isCollapsed ? "Expand sidebar" : "Collapse sidebar";
 }
@@ -4713,6 +4716,7 @@ function updateActive(index, isInitial = false) {
     searchHeader.style.display = activeIndex === 1 ? "block" : "none";
     profileHeader.style.display = activeIndex === 4 ? "grid" : "none";
     appRoot.classList.toggle("search-active", activeIndex === 1);
+    updateSidebarCollapsedState();
 
     const savedY = Number(scrollPositions[activeIndex]) || 0;
     profileHeader.classList.toggle("scrolled", activeIndex === 4 && savedY > 60);
