@@ -673,6 +673,7 @@ body {
 
 .related-search-list {
     display: flex;
+    align-items: flex-start;
     flex-wrap: wrap;
     gap: 8px;
 }
@@ -690,6 +691,11 @@ body {
     text-align: left;
     cursor: pointer;
     overflow-wrap: anywhere;
+    transition: border-radius 0.18s ease;
+}
+
+.related-search-button.is-multiline {
+    border-radius: 14px;
 }
 
 .feed-grid > .search-result-message {
@@ -3704,6 +3710,16 @@ async function loadWikipediaResults(query, requestId) {
 
             relatedSection.append(relatedHeading, relatedList);
             wikipediaResults.appendChild(relatedSection);
+
+            requestAnimationFrame(() => {
+                relatedList.querySelectorAll(".related-search-button").forEach((button) => {
+                    const buttonStyle = getComputedStyle(button);
+                    const lineHeight = parseFloat(buttonStyle.lineHeight) || parseFloat(buttonStyle.fontSize) * 1.2;
+                    const verticalPadding = parseFloat(buttonStyle.paddingTop) + parseFloat(buttonStyle.paddingBottom);
+                    const textHeight = button.scrollHeight - verticalPadding;
+                    button.classList.toggle("is-multiline", textHeight > lineHeight * 1.35);
+                });
+            });
         }
     } catch (error) {
         if (error.name === "AbortError") return;
