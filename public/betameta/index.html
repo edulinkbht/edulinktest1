@@ -3456,9 +3456,35 @@ function setSearchResultTab(tabName) {
     });
 }
 
-function renderMockPosts(container, limit) {
+function normalizeSearchText(value) {
+    return value
+        .normalize("NFKC")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, " ")
+        .trim();
+}
+
+function renderMockPosts(container, limit, query) {
     container.replaceChildren();
-    mockSearchPosts.slice(0, limit).forEach((post) => {
+    const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
+    const matchingPosts = mockSearchPosts.filter((post) => {
+        const searchableText = normalizeSearchText([
+            ...[...post.querySelectorAll(".feed-media img")].map((image) => image.alt),
+            post.querySelector(".feed-media")?.textContent,
+            post.querySelector(".meta-username")?.textContent
+        ].filter(Boolean).join(" "));
+        return terms.every((term) => searchableText.includes(term));
+    });
+
+    if (!matchingPosts.length) {
+        const message = document.createElement("p");
+        message.className = "search-result-message";
+        message.textContent = `No posts match "${query}".`;
+        container.appendChild(message);
+        return;
+    }
+
+    matchingPosts.slice(0, limit).forEach((post) => {
         container.appendChild(post.cloneNode(true));
     });
 }
@@ -3772,18 +3798,6 @@ async function translateWikipediaTextToJapanese(text) {
         text: translatedChunks.join(" "),
         provider: [...providersUsed].join(" and ")
     };
-}
-
-function hideSearchResultsUntilSubmit() {
-    clearTimeout(searchDebounceTimer);
-    wikipediaRequestId += 1;
-    if (wikipediaRequestController) {
-        wikipediaRequestController.abort();
-        wikipediaRequestController = null;
-    }
-
-    searchContent.classList.remove("has-query");
-    searchResults.hidden = true;
 }
 
 async function loadWikipediaResults(query, requestId) {
@@ -4100,8 +4114,8 @@ function updateSearchResults() {
     if (!hasQuery) return;
 
     if (isNewQuery) setSearchResultTab("top");
-    renderMockPosts(topPostResults, 2);
-    renderMockPosts(searchPostResults, 6);
+    renderMockPosts(topPostResults, 2, query);
+    renderMockPosts(searchPostResults, 6, query);
     showWikipediaLoading();
 
     const requestId = wikipediaRequestId;
@@ -4214,7 +4228,7 @@ function exitSearchFocus() {
 searchInput.addEventListener("focus", () => {
     enterSearchFocus();
 });
-searchInput.addEventListener("input", hideSearchResultsUntilSubmit);
+searchInput.addEventListener("input", updateSearchResults);
 searchInput.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.isComposing) return;
     event.preventDefault();
