@@ -760,81 +760,15 @@ body {
     font-weight: 700;
 }
 
-.related-image-controls {
-    display: flex;
-    gap: 6px;
-}
-
-.related-image-controls[hidden] {
-    display: none;
-}
-
-.related-image-scroll-button {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border: 1px solid #e1e2e5;
-    border-radius: 50%;
-    background: transparent;
-    color: #55565c;
-    cursor: pointer;
-    transition: background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
-}
-
-.related-image-scroll-button:hover:not(:disabled) {
-    background: #f0f1f3;
-    color: #111;
-}
-
-.related-image-scroll-button:disabled {
-    cursor: default;
-    opacity: 0.38;
-}
-
-.related-image-scroll-button svg {
-    width: 16px;
-    height: 16px;
-}
-
 .related-image-list {
-    display: flex;
-    width: 100%;
     min-width: 0;
-    gap: 12px;
-    overflow-x: auto;
-    padding: 1px 0 8px;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-color: #c4c6cc transparent;
-    scrollbar-width: thin;
-}
-
-.related-image-list::-webkit-scrollbar {
-    height: 6px;
-}
-
-.related-image-list::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.related-image-list::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: #c4c6cc;
 }
 
 .related-image-card {
     gap: 5px;
-    flex: 0 0 calc((100% - 12px) / 2);
     min-width: 0;
     color: #111;
     text-decoration: none;
-    scroll-snap-align: start;
-}
-
-.related-image-card.card-landscape {
-    flex-basis: 100%;
 }
 
 .related-image-title {
@@ -938,24 +872,6 @@ body.dark-theme .related-image-card {
 
 body.dark-theme .related-image-credit {
     color: var(--theme-muted);
-}
-
-body.dark-theme .related-image-scroll-button {
-    border-color: var(--theme-border);
-    color: var(--theme-muted);
-}
-
-body.dark-theme .related-image-scroll-button:hover:not(:disabled) {
-    background: var(--theme-control);
-    color: var(--theme-text);
-}
-
-body.dark-theme .related-image-list {
-    scrollbar-color: #555861 transparent;
-}
-
-body.dark-theme .related-image-list::-webkit-scrollbar-thumb {
-    background: #555861;
 }
 
 body.dark-theme .related-image-card .feed-media {
@@ -3516,7 +3432,6 @@ function setSearchResultTab(tabName) {
     searchResultPanels.forEach((panel) => {
         panel.hidden = panel.dataset.searchPanel !== tabName;
     });
-    requestAnimationFrame(updateRelatedImageScrollControls);
 }
 
 function renderMockPosts(container, limit) {
@@ -3525,22 +3440,6 @@ function renderMockPosts(container, limit) {
         container.appendChild(post.cloneNode(true));
     });
 }
-
-function updateRelatedImageScrollControls() {
-    document.querySelectorAll(".related-image-list").forEach((imageList) => {
-        const controls = imageList.parentElement.querySelector(".related-image-controls");
-        if (!controls) return;
-
-        const previousButton = controls.querySelector('[aria-label="Scroll images left"]');
-        const nextButton = controls.querySelector('[aria-label="Scroll images right"]');
-        const maxScroll = imageList.scrollWidth - imageList.clientWidth;
-        controls.hidden = maxScroll <= 1;
-        previousButton.disabled = maxScroll <= 1 || imageList.scrollLeft <= 1;
-        nextButton.disabled = maxScroll <= 1 || imageList.scrollLeft >= maxScroll - 1;
-    });
-}
-
-window.addEventListener("resize", updateRelatedImageScrollControls);
 
 function createWikipediaSkeleton() {
     const skeleton = document.createElement("div");
@@ -3683,6 +3582,14 @@ async function appendRelatedImages(relatedPages, relatedSection, requestId, quer
 
     const images = results.reduce((all, pageImages) => all.concat(pageImages), []);
     if (!images.length) return;
+    const portraitImages = images.filter(({ image }) => image.width <= image.height);
+    const landscapeImages = images.filter(({ image }) => image.width > image.height);
+    const pairedPortraitCount = portraitImages.length - (portraitImages.length % 2);
+    const orderedImages = [
+        ...portraitImages.slice(0, pairedPortraitCount),
+        ...landscapeImages,
+        ...portraitImages.slice(pairedPortraitCount)
+    ];
 
     const imageSection = document.createElement("div");
     imageSection.className = "related-images";
@@ -3691,55 +3598,10 @@ async function appendRelatedImages(relatedPages, relatedSection, requestId, quer
     const heading = document.createElement("h3");
     heading.className = "related-images-heading";
     heading.textContent = "Related images";
-    const controls = document.createElement("div");
-    controls.className = "related-image-controls";
-    controls.hidden = true;
     const imageList = document.createElement("div");
-    imageList.className = "related-image-list";
-    imageList.id = `related-image-list-${requestId}`;
-    imageList.setAttribute("role", "region");
-    imageList.setAttribute("aria-label", "Related images. Use the arrow buttons or horizontal scrolling to browse.");
-    imageList.tabIndex = 0;
+    imageList.className = "related-image-list feed-grid";
 
-    function createScrollButton(direction) {
-        const button = document.createElement("button");
-        button.className = "related-image-scroll-button";
-        button.type = "button";
-        button.setAttribute("aria-label", direction === "left" ? "Scroll images left" : "Scroll images right");
-        button.setAttribute("aria-controls", imageList.id);
-        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        icon.setAttribute("viewBox", "0 0 24 24");
-        icon.setAttribute("fill", "none");
-        icon.setAttribute("stroke", "currentColor");
-        icon.setAttribute("stroke-width", "1.8");
-        icon.setAttribute("stroke-linecap", "round");
-        icon.setAttribute("stroke-linejoin", "round");
-        icon.setAttribute("aria-hidden", "true");
-        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("d", direction === "left" ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6");
-        icon.appendChild(path);
-        button.appendChild(icon);
-        button.addEventListener("click", () => {
-            const distance = Math.max(imageList.clientWidth * 0.8, 160);
-            const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-            imageList.scrollBy({ left: direction === "left" ? -distance : distance, behavior });
-        });
-        return button;
-    }
-
-    const previousButton = createScrollButton("left");
-    const nextButton = createScrollButton("right");
-    controls.append(previousButton, nextButton);
-    imageList.addEventListener("keydown", (event) => {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-        event.preventDefault();
-        const distance = Math.max(imageList.clientWidth * 0.8, 160);
-        const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-        imageList.scrollBy({ left: event.key === "ArrowLeft" ? -distance : distance, behavior });
-    });
-    imageList.addEventListener("scroll", updateRelatedImageScrollControls, { passive: true });
-
-    images.forEach(({ page, image }) => {
+    orderedImages.forEach(({ page, image }) => {
         const card = document.createElement("a");
         card.className = "related-image-card feed-card";
         if (image.width > image.height) card.classList.add("card-landscape");
@@ -3774,10 +3636,9 @@ async function appendRelatedImages(relatedPages, relatedSection, requestId, quer
     });
 
     if (!imageList.children.length) return;
-    toolbar.append(heading, controls);
+    toolbar.appendChild(heading);
     imageSection.append(toolbar, imageList);
     relatedSection.appendChild(imageSection);
-    requestAnimationFrame(updateRelatedImageScrollControls);
 }
 
 function splitTranslationChunks(text, maxLength = 450) {
