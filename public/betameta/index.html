@@ -426,6 +426,20 @@ body {
     padding: 4px 0 2px;
 }
 
+.wikipedia-skeleton.answer {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0;
+    margin-top: 5px;
+    padding: 0;
+}
+
+.wikipedia-skeleton.answer .wikipedia-skeleton-line {
+    flex: 0 0 var(--skeleton-line-height, 12px);
+    height: var(--skeleton-line-height, 12px);
+}
+
 .wikipedia-skeleton[hidden] {
     display: none;
 }
@@ -3312,6 +3326,24 @@ function createWikipediaSkeleton() {
     return skeleton;
 }
 
+function sizeWikipediaAnswerSkeleton(skeleton, answer) {
+    const answerHeight = answer.getBoundingClientRect().height;
+    const lineHeight = parseFloat(getComputedStyle(answer).lineHeight) || 24;
+    const lineCount = Math.max(1, Math.ceil(answerHeight / lineHeight));
+
+    skeleton.classList.add("answer");
+    skeleton.style.height = `${answerHeight}px`;
+    skeleton.style.setProperty("--skeleton-line-height", `${Math.min(14, Math.max(8, lineHeight * 0.52))}px`);
+    skeleton.replaceChildren();
+
+    for (let index = 0; index < lineCount; index += 1) {
+        const line = document.createElement("span");
+        line.className = "wikipedia-skeleton-line";
+        line.style.width = index === lineCount - 1 ? "72%" : index % 2 === 0 ? "100%" : "92%";
+        skeleton.appendChild(line);
+    }
+}
+
 function createWikipediaHeading(translationAvailable = false) {
     const header = document.createElement("div");
     header.className = "search-wikipedia-header";
@@ -3614,6 +3646,7 @@ async function loadWikipediaResults(query, requestId) {
             translateButton.title = "Translating answer to Japanese";
             description.setAttribute("aria-busy", "true");
             translationError.hidden = true;
+            sizeWikipediaAnswerSkeleton(translationSkeleton, description);
             description.hidden = true;
             translationSkeleton.hidden = false;
 
