@@ -426,20 +426,6 @@ body {
     padding: 4px 0 2px;
 }
 
-.wikipedia-skeleton.answer {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 0;
-    margin-top: 5px;
-    padding: 0;
-}
-
-.wikipedia-skeleton.answer .wikipedia-skeleton-line {
-    flex: 0 0 var(--skeleton-line-height, 12px);
-    height: var(--skeleton-line-height, 12px);
-}
-
 .wikipedia-skeleton[hidden] {
     display: none;
 }
@@ -582,6 +568,15 @@ body {
     filter: blur(3px);
 }
 
+.wikipedia-answer-text.translation-pending {
+    animation: wikipedia-answer-pending 1.15s ease-in-out infinite;
+}
+
+@keyframes wikipedia-answer-pending {
+    0%, 100% { opacity: 1; filter: blur(0); }
+    50% { opacity: 0.42; filter: blur(0.6px); }
+}
+
 .wikipedia-answer-text.is-entering {
     animation: wikipedia-answer-fade-in 0.46s ease both;
 }
@@ -628,6 +623,10 @@ body {
     }
 
     .wikipedia-answer-text.is-entering {
+        animation: none;
+    }
+
+    .wikipedia-answer-text.translation-pending {
         animation: none;
     }
 
@@ -3326,24 +3325,6 @@ function createWikipediaSkeleton() {
     return skeleton;
 }
 
-function sizeWikipediaAnswerSkeleton(skeleton, answer) {
-    const answerHeight = answer.getBoundingClientRect().height;
-    const lineHeight = parseFloat(getComputedStyle(answer).lineHeight) || 24;
-    const lineCount = Math.max(1, Math.ceil(answerHeight / lineHeight));
-
-    skeleton.classList.add("answer");
-    skeleton.style.height = `${answerHeight}px`;
-    skeleton.style.setProperty("--skeleton-line-height", `${Math.min(14, Math.max(8, lineHeight * 0.52))}px`);
-    skeleton.replaceChildren();
-
-    for (let index = 0; index < lineCount; index += 1) {
-        const line = document.createElement("span");
-        line.className = "wikipedia-skeleton-line";
-        line.style.width = index === lineCount - 1 ? "72%" : index % 2 === 0 ? "100%" : "92%";
-        skeleton.appendChild(line);
-    }
-}
-
 function createWikipediaHeading(translationAvailable = false) {
     const header = document.createElement("div");
     header.className = "search-wikipedia-header";
@@ -3549,8 +3530,6 @@ async function loadWikipediaResults(query, requestId) {
         translationError.className = "wikipedia-translation-error";
         translationError.setAttribute("role", "status");
         translationError.hidden = true;
-        const translationSkeleton = createWikipediaSkeleton();
-        translationSkeleton.hidden = true;
 
         function renderVisibleAnswer(animate = false) {
             if (animate) {
@@ -3591,7 +3570,7 @@ async function loadWikipediaResults(query, requestId) {
         });
         renderVisibleAnswer();
         description.append(answerText, seeMoreButton);
-        article.append(link, description, translationSkeleton, translationNote, translationError);
+        article.append(link, description, translationNote, translationError);
 
         let translationRequestId = 0;
         async function transitionAnswer(update) {
@@ -3646,9 +3625,7 @@ async function loadWikipediaResults(query, requestId) {
             translateButton.title = "Translating answer to Japanese";
             description.setAttribute("aria-busy", "true");
             translationError.hidden = true;
-            sizeWikipediaAnswerSkeleton(translationSkeleton, description);
-            description.hidden = true;
-            translationSkeleton.hidden = false;
+            answerText.classList.add("translation-pending");
 
             try {
                 const translation = await translateWikipediaTextToJapanese(primaryArticle.extract);
@@ -3659,8 +3636,7 @@ async function loadWikipediaResults(query, requestId) {
                     .filter(Boolean);
                 if (!translatedSentences.length) throw new Error("Translation service returned an empty answer.");
 
-                translationSkeleton.hidden = true;
-                description.hidden = false;
+                answerText.classList.remove("translation-pending");
                 await transitionAnswer(() => {
                     activeSentences = translatedSentences;
                     initialSentenceCount = Math.min(2, activeSentences.length);
@@ -3677,8 +3653,7 @@ async function loadWikipediaResults(query, requestId) {
             } catch (error) {
                 if (!article.isConnected || currentTranslationRequestId !== translationRequestId) return;
                 console.error("Unable to translate Wikipedia answer to Japanese.", error);
-                translationSkeleton.hidden = true;
-                description.hidden = false;
+                answerText.classList.remove("translation-pending");
                 description.classList.remove("translation-changing");
                 translationError.textContent = "Translation is unavailable right now. The original answer is unchanged.";
                 translationError.hidden = false;
@@ -3688,6 +3663,7 @@ async function loadWikipediaResults(query, requestId) {
                 if (article.isConnected && currentTranslationRequestId === translationRequestId) {
                     translateButton.disabled = false;
                     translateButton.classList.remove("is-loading");
+                    answerText.classList.remove("translation-pending");
                     description.removeAttribute("aria-busy");
                 }
             }
