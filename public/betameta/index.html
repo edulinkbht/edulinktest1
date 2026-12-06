@@ -519,19 +519,13 @@ body {
     filter: blur(3px);
 }
 
-.wikipedia-answer-text.is-revealing::after {
-    display: inline-block;
-    width: 2px;
-    height: 0.9em;
-    margin-left: 2px;
-    background: currentColor;
-    content: "";
-    vertical-align: -0.08em;
-    animation: wikipedia-answer-caret 0.75s steps(2, end) infinite;
+.wikipedia-answer-text.is-entering {
+    animation: wikipedia-answer-fade-in 0.46s ease both;
 }
 
-@keyframes wikipedia-answer-caret {
-    50% { opacity: 0; }
+@keyframes wikipedia-answer-fade-in {
+    from { opacity: 0; filter: blur(4px); }
+    to { opacity: 1; filter: blur(0); }
 }
 
 .wikipedia-result .wikipedia-translation-note,
@@ -570,7 +564,7 @@ body {
         animation: none;
     }
 
-    .wikipedia-answer-text.is-revealing::after {
+    .wikipedia-answer-text.is-entering {
         animation: none;
     }
 }
@@ -3433,7 +3427,6 @@ async function loadWikipediaResults(query, requestId) {
         let initialSentenceCount = Math.min(2, activeSentences.length);
         let visibleSentenceCount = initialSentenceCount;
         let activeLanguage = "en";
-        let answerRevealFrame = 0;
         const translationNote = document.createElement("p");
         translationNote.className = "wikipedia-translation-note";
         translationNote.textContent = "";
@@ -3443,49 +3436,13 @@ async function loadWikipediaResults(query, requestId) {
         translationError.setAttribute("role", "status");
         translationError.hidden = true;
 
-        function setAnswerText(text, reveal = false) {
-            if (answerRevealFrame) {
-                cancelAnimationFrame(answerRevealFrame);
-                answerRevealFrame = 0;
-            }
-            answerText.classList.remove("is-revealing");
-
-            if (!reveal || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                answerText.textContent = text;
-                return;
-            }
-
-            const characters = Array.from(text);
-            if (!characters.length) {
-                answerText.textContent = "";
-                return;
-            }
-
-            answerText.textContent = "";
-            answerText.classList.add("is-revealing");
-            const startTime = performance.now();
-            const duration = Math.min(1100, Math.max(420, characters.length * 14));
-            function revealNextFrame(now) {
-                const progress = Math.min(1, (now - startTime) / duration);
-                const visibleCharacters = Math.ceil(characters.length * progress);
-                answerText.textContent = characters.slice(0, visibleCharacters).join("");
-                if (progress < 1) {
-                    answerRevealFrame = requestAnimationFrame(revealNextFrame);
-                } else {
-                    answerRevealFrame = 0;
-                    answerText.classList.remove("is-revealing");
-                }
-            }
-            answerRevealFrame = requestAnimationFrame(revealNextFrame);
-        }
-
-        function renderVisibleAnswer(animate = false, revealText = false) {
+        function renderVisibleAnswer(animate = false) {
             if (animate) {
                 description.style.maxHeight = `${description.getBoundingClientRect().height}px`;
                 description.offsetHeight;
             }
 
-            setAnswerText(activeSentences.slice(0, visibleSentenceCount).join(" "), revealText);
+            answerText.textContent = activeSentences.slice(0, visibleSentenceCount).join(" ");
             const isExpanded = visibleSentenceCount > initialSentenceCount;
             const isFullyExpanded = visibleSentenceCount >= activeSentences.length;
             seeMoreButton.hidden = activeSentences.length <= initialSentenceCount;
@@ -3522,6 +3479,7 @@ async function loadWikipediaResults(query, requestId) {
 
         let translationRequestId = 0;
         async function transitionAnswer(update) {
+            answerText.classList.remove("is-entering");
             description.classList.add("translation-changing");
             answerText.classList.add("translation-changing");
             description.offsetHeight;
@@ -3534,6 +3492,8 @@ async function loadWikipediaResults(query, requestId) {
             update();
             description.classList.remove("translation-changing");
             answerText.classList.remove("translation-changing");
+            answerText.offsetHeight;
+            answerText.classList.add("is-entering");
         }
 
         function animateTranslationIcon() {
@@ -3588,7 +3548,7 @@ async function loadWikipediaResults(query, requestId) {
                     description.lang = "ja";
                     translationNote.textContent = `Machine-translated using ${translation.provider}. Verify important details.`;
                     translationNote.hidden = false;
-                    renderVisibleAnswer(false, true);
+                    renderVisibleAnswer();
                 });
                 translateButton.setAttribute("aria-label", "Show original answer");
                 translateButton.title = "Show original answer";
