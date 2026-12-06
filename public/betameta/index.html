@@ -304,24 +304,19 @@ body {
 }
 
 .search-suggestions {
-    margin: 0 2px 12px;
-    padding: 6px;
-    border: 1px solid #e8e8eb;
-    border-radius: 18px;
-    background: #fff;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+    margin: 0 2px 10px;
     font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
 .search-suggestion {
     display: flex;
     width: 100%;
-    min-height: 48px;
+    min-height: 44px;
     align-items: center;
-    gap: 12px;
-    padding: 9px 12px;
+    gap: 10px;
+    padding: 9px 8px;
     border: 0;
-    border-radius: 12px;
+    border-radius: 8px;
     background: transparent;
     color: #171717;
     text-align: left;
@@ -329,45 +324,34 @@ body {
     -webkit-tap-highlight-color: transparent;
 }
 
+.search-suggestion + .search-suggestion {
+    border-top: 1px solid #f0f0f0;
+    border-radius: 0;
+}
+
 .search-suggestion:hover,
 .search-suggestion[aria-selected="true"] {
-    background: #f3f5f7;
+    background: #f7f8fa;
 }
 
 .search-suggestion-icon {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
     color: #77777e;
-}
-
-.search-suggestion-copy {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
 }
 
 .search-suggestion-title {
     overflow: hidden;
     font-size: 14px;
-    font-weight: 650;
-    line-height: 1.35;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.search-suggestion-description {
-    overflow: hidden;
-    color: #77777e;
-    font-size: 12px;
-    line-height: 1.35;
+    font-weight: 600;
+    line-height: 1.4;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .search-suggestions-message {
-    padding: 13px 12px;
+    padding: 11px 8px;
     color: #77777e;
     font-size: 13px;
 }
@@ -888,13 +872,12 @@ body.dark-theme .search-result-tabs {
     border-color: var(--theme-border);
 }
 
-body.dark-theme .search-suggestions {
-    border-color: var(--theme-border);
-    background: var(--theme-surface);
-}
-
 body.dark-theme .search-suggestion {
     color: var(--theme-text);
+}
+
+body.dark-theme .search-suggestion + .search-suggestion {
+    border-color: var(--theme-border);
 }
 
 body.dark-theme .search-suggestion:hover,
@@ -903,7 +886,6 @@ body.dark-theme .search-suggestion[aria-selected="true"] {
 }
 
 body.dark-theme .search-suggestion-icon,
-body.dark-theme .search-suggestion-description,
 body.dark-theme .search-suggestions-message {
     color: var(--theme-muted);
 }
@@ -3938,20 +3920,11 @@ function renderSearchSuggestions(suggestions) {
         iconPath.setAttribute("d", "M20 11.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0ZM21 21l-4.6-4.6");
         icon.appendChild(iconPath);
 
-        const copy = document.createElement("span");
-        copy.className = "search-suggestion-copy";
         const title = document.createElement("span");
         title.className = "search-suggestion-title";
         title.textContent = suggestion.title;
-        copy.appendChild(title);
-        if (suggestion.description) {
-            const description = document.createElement("span");
-            description.className = "search-suggestion-description";
-            description.textContent = suggestion.description;
-            copy.appendChild(description);
-        }
 
-        option.append(icon, copy);
+        option.append(icon, title);
         option.addEventListener("pointerdown", (event) => event.preventDefault());
         option.addEventListener("click", () => {
             searchInput.value = suggestion.title;
@@ -3986,7 +3959,7 @@ async function loadSearchSuggestions(query, requestId) {
         }
 
         const data = await response.json();
-        if (!Array.isArray(data) || !Array.isArray(data[1]) || !Array.isArray(data[2])) {
+        if (!Array.isArray(data) || !Array.isArray(data[1])) {
             throw new Error("Wikipedia returned suggestions in an unexpected format.");
         }
         if (
@@ -3997,10 +3970,7 @@ async function loadSearchSuggestions(query, requestId) {
 
         const seenTitles = new Set();
         const suggestions = data[1]
-            .map((title, index) => ({
-                title: String(title || "").trim(),
-                description: String(data[2][index] || "").trim()
-            }))
+            .map((title) => ({ title: String(title || "").trim() }))
             .filter((suggestion) => {
                 const normalizedTitle = suggestion.title.toLocaleLowerCase();
                 if (!suggestion.title || seenTitles.has(normalizedTitle)) return false;
