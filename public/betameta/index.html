@@ -391,8 +391,13 @@ body {
 
 .search-wikipedia-results {
     display: grid;
-    gap: 0;
+    gap: 12px;
     margin: 0 0 22px;
+}
+
+.wikipedia-answer-card {
+    display: grid;
+    gap: 0;
     padding: 16px;
     border-radius: 16px;
     background: #f5f6f7;
@@ -660,42 +665,67 @@ body {
 }
 
 .related-searches {
-    margin-top: 14px;
+    padding: 2px 8px 0;
 }
 
 .related-search-heading {
-    margin-bottom: 8px;
-    color: #77777e;
-    font-family: 'Merriweather', serif;
-    font-size: 14px;
-    font-weight: 600;
+    margin-bottom: 4px;
+    color: #242428;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
 }
 
 .related-search-list {
-    display: flex;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 8px;
+    display: grid;
 }
 
 .related-search-button {
-    max-width: 100%;
-    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 2px;
     border: 0;
-    border-radius: 999px;
-    background: #fff;
+    border-bottom: 1px solid #e8e8eb;
+    border-radius: 0;
+    background: transparent;
     color: #111;
-    font-family: 'Merriweather', serif;
+    font: inherit;
     font-size: 15px;
     font-weight: 600;
     text-align: left;
     cursor: pointer;
     overflow-wrap: anywhere;
-    transition: border-radius 0.18s ease;
+    transition: color 0.18s ease, border-color 0.18s ease;
 }
 
-.related-search-button.is-multiline {
-    border-radius: 14px;
+.related-search-button:last-child {
+    border-bottom: 0;
+}
+
+.related-search-button:hover {
+    color: var(--accent-blue);
+}
+
+.related-search-label {
+    min-width: 0;
+}
+
+.related-search-button svg {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    color: #8e8e93;
+    transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.related-search-button:hover svg {
+    color: var(--accent-blue);
+    transform: translateX(2px);
 }
 
 .feed-grid > .search-result-message {
@@ -723,7 +753,7 @@ body.dark-theme .search-result-tab.active::after {
     background: var(--theme-text);
 }
 
-body.dark-theme .search-wikipedia-results {
+body.dark-theme .wikipedia-answer-card {
     background: var(--theme-surface);
 }
 
@@ -757,12 +787,16 @@ body.dark-theme .wikipedia-result .wikipedia-translation-error {
 }
 
 body.dark-theme .related-search-heading {
-    color: var(--theme-muted);
+    color: var(--theme-text);
 }
 
 body.dark-theme .related-search-button {
-    background: var(--theme-control);
+    border-color: var(--theme-border);
     color: var(--theme-text);
+}
+
+body.dark-theme .related-search-button svg {
+    color: var(--theme-muted);
 }
 
 body.dark-theme .wikipedia-result p,
@@ -2504,16 +2538,18 @@ body.dark-theme .profile-header-right .profile-header-menu {
         </div>
         <section class="search-result-panel" id="searchPanelTop" role="tabpanel" aria-labelledby="searchTabTop" data-search-panel="top">
             <div class="search-wikipedia-results" id="wikipediaResults" aria-live="polite">
-                <div class="search-wikipedia-header">
-                    <div class="search-result-heading">Quick answer · Wikipedia</div>
-                    <button class="wikipedia-translate-btn" type="button" aria-label="Translate answer to Japanese" title="Translate answer to Japanese" disabled>
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M4 5h9M8.5 3v2m3 0c-.5 4-3 7-6.5 9"/>
-                            <path d="M6 8c1.2 2 3.2 3.7 5.5 4.7M13 20l4-9 4 9m-6.5-3h5"/>
-                        </svg>
-                    </button>
+                <div class="wikipedia-answer-card">
+                    <div class="search-wikipedia-header">
+                        <div class="search-result-heading">Quick answer · Wikipedia</div>
+                        <button class="wikipedia-translate-btn" type="button" aria-label="Translate answer to Japanese" title="Translate answer to Japanese" disabled>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M4 5h9M8.5 3v2m3 0c-.5 4-3 7-6.5 9"/>
+                                <path d="M6 8c1.2 2 3.2 3.7 5.5 4.7M13 20l4-9 4 9m-6.5-3h5"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="search-result-message">Search to see quick answers.</p>
                 </div>
-                <p class="search-result-message">Search to see quick answers.</p>
             </div>
             <div class="search-result-heading">Posts</div>
             <div class="feed-grid" id="topPostResults"></div>
@@ -3355,22 +3391,28 @@ function createWikipediaHeading(translationAvailable = false) {
 
 function showWikipediaMessage(message) {
     wikipediaResults.replaceChildren();
+    const answerCard = document.createElement("div");
+    answerCard.className = "wikipedia-answer-card";
     const { header } = createWikipediaHeading();
     const status = document.createElement("p");
     status.className = "search-result-message";
     status.textContent = message;
-    wikipediaResults.append(header, status);
+    answerCard.append(header, status);
+    wikipediaResults.appendChild(answerCard);
 }
 
 function showWikipediaLoading() {
     wikipediaResults.replaceChildren();
+    const answerCard = document.createElement("div");
+    answerCard.className = "wikipedia-answer-card";
     const { header } = createWikipediaHeading();
     const skeleton = createWikipediaSkeleton();
     const status = document.createElement("p");
     status.className = "visually-hidden";
     status.setAttribute("role", "status");
     status.textContent = "Loading quick answer.";
-    wikipediaResults.append(header, skeleton, status);
+    answerCard.append(header, skeleton, status);
+    wikipediaResults.appendChild(answerCard);
 }
 
 function splitTranslationChunks(text, maxLength = 450) {
@@ -3498,13 +3540,16 @@ async function loadWikipediaResults(query, requestId) {
 
         const articles = pages.filter((page) => page.extract);
         wikipediaResults.replaceChildren();
+        const answerCard = document.createElement("div");
+        answerCard.className = "wikipedia-answer-card";
         const { header, translateButton } = createWikipediaHeading(articles.length > 0);
-        wikipediaResults.appendChild(header);
+        answerCard.appendChild(header);
         if (!articles.length) {
             const emptyMessage = document.createElement("p");
             emptyMessage.className = "search-result-message";
             emptyMessage.textContent = "No quick answers found.";
-            wikipediaResults.appendChild(emptyMessage);
+            answerCard.appendChild(emptyMessage);
+            wikipediaResults.appendChild(answerCard);
             return;
         }
 
@@ -3682,7 +3727,8 @@ async function loadWikipediaResults(query, requestId) {
             }
         });
 
-        wikipediaResults.appendChild(article);
+        answerCard.appendChild(article);
+        wikipediaResults.appendChild(answerCard);
 
         const relatedPages = pages
             .filter((page) => page.pageid !== primaryArticle.pageid)
@@ -3700,7 +3746,21 @@ async function loadWikipediaResults(query, requestId) {
                 const relatedButton = document.createElement("button");
                 relatedButton.className = "related-search-button";
                 relatedButton.type = "button";
-                relatedButton.textContent = page.title;
+                const label = document.createElement("span");
+                label.className = "related-search-label";
+                label.textContent = page.title;
+                const chevron = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                chevron.setAttribute("viewBox", "0 0 24 24");
+                chevron.setAttribute("fill", "none");
+                chevron.setAttribute("stroke", "currentColor");
+                chevron.setAttribute("stroke-width", "1.8");
+                chevron.setAttribute("stroke-linecap", "round");
+                chevron.setAttribute("stroke-linejoin", "round");
+                chevron.setAttribute("aria-hidden", "true");
+                const chevronPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                chevronPath.setAttribute("d", "m9 18 6-6-6-6");
+                chevron.appendChild(chevronPath);
+                relatedButton.append(label, chevron);
                 relatedButton.addEventListener("click", () => {
                     searchInput.value = page.title;
                     updateSearchResults();
@@ -3710,16 +3770,6 @@ async function loadWikipediaResults(query, requestId) {
 
             relatedSection.append(relatedHeading, relatedList);
             wikipediaResults.appendChild(relatedSection);
-
-            requestAnimationFrame(() => {
-                relatedList.querySelectorAll(".related-search-button").forEach((button) => {
-                    const buttonStyle = getComputedStyle(button);
-                    const lineHeight = parseFloat(buttonStyle.lineHeight) || parseFloat(buttonStyle.fontSize) * 1.2;
-                    const verticalPadding = parseFloat(buttonStyle.paddingTop) + parseFloat(buttonStyle.paddingBottom);
-                    const textHeight = button.scrollHeight - verticalPadding;
-                    button.classList.toggle("is-multiline", textHeight > lineHeight * 1.35);
-                });
-            });
         }
     } catch (error) {
         if (error.name === "AbortError") return;
