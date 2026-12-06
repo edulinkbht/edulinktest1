@@ -739,6 +739,71 @@ body {
     transform: translateX(2px);
 }
 
+.related-images {
+    margin-top: 16px;
+}
+
+.related-images-heading {
+    margin: 0 0 8px;
+    color: #242428;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.related-image-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(140px, 42vw, 210px);
+    gap: 12px;
+    overflow-x: auto;
+    padding: 1px 0 6px;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.related-image-list::-webkit-scrollbar {
+    display: none;
+}
+
+.related-image-card {
+    display: grid;
+    align-content: start;
+    gap: 5px;
+    min-width: 0;
+    color: #111;
+    text-decoration: none;
+    scroll-snap-align: start;
+}
+
+.related-image-card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 12px;
+    background: #e9eaec;
+    object-fit: cover;
+}
+
+.related-image-title {
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.related-image-credit {
+    overflow: hidden;
+    color: #77777e;
+    font-size: 11px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.related-image-card:hover .related-image-title {
+    color: var(--accent-blue);
+}
+
 .feed-grid > .search-result-message {
     grid-column: 1 / -1;
 }
@@ -812,6 +877,19 @@ body.dark-theme .related-search-button {
 
 body.dark-theme .related-search-button svg {
     color: var(--theme-muted);
+}
+
+body.dark-theme .related-images-heading,
+body.dark-theme .related-image-card {
+    color: var(--theme-text);
+}
+
+body.dark-theme .related-image-credit {
+    color: var(--theme-muted);
+}
+
+body.dark-theme .related-image-card img {
+    background: var(--theme-control);
 }
 
 body.dark-theme .wikipedia-result p,
@@ -3430,6 +3508,131 @@ function showWikipediaLoading() {
     wikipediaResults.appendChild(answerCard);
 }
 
+function getCommonsMetadataText(value) {
+    return new DOMParser().parseFromString(value || "", "text/html").body.textContent.trim();
+}
+
+async function findOpenCommonsImage(page, signal) {
+    const params = new URLSearchParams({
+        action: "query",
+        generator: "search",
+        gsrsearch: page.title,
+        gsrnamespace: "6",
+        gsrlimit: "8",
+        prop: "imageinfo",
+        iiprop: "url|extmetadata",
+        iiurlwidth: "640",
+        format: "json",
+        origin: "*"
+    });
+    const response = await fetch(`https://commons.wikimedia.org/w/api.php?${params}`, { signal });
+    if (!response.ok) {
+        throw new Error(`Wikimedia Commons returned HTTP ${response.status}.`);
+    }
+
+    const data = await response.json();
+    const filePages = Object.values(data.query && data.query.pages ? data.query.pages : {})
+        .sort((a, b) => Number(a.index || 0) - Number(b.index || 0));
+    const openLicensePattern = /^(?:CC0\b|CC BY(?:-SA)?(?:\s+\d+(?:\.\d+)?)?\b|Public domain\b|GFDL\b)/i;
+
+    for (const filePage of filePages) {
+        const imageInfo = filePage.imageinfo && filePage.imageinfo[0];
+        if (!imageInfo || !imageInfo.thumburl || !imageInfo.descriptionurl) continue;
+
+        const thumbnailUrl = new URL(imageInfo.thumburl);
+        const descriptionUrl = new URL(imageInfo.descriptionurl);
+        if (
+            thumbnailUrl.protocol !== "https:" ||
+            !["thumb.wikimedia.org", "upload.wikimedia.org"].includes(thumbnailUrl.hostname) ||
+            descriptionUrl.protocol !== "https:" ||
+            descriptionUrl.hostname !== "commons.wikimedia.org"
+        ) continue;
+
+        const metadata = imageInfo.extmetadata || {};
+        const license = getCommonsMetadataText(metadata.LicenseShortName && metadata.LicenseShortName.value);
+        if (!openLicensePattern.test(license)) continue;
+
+        const artist = getCommonsMetadataText(
+            (metadata.Artist && metadata.Artist.value) || (metadata.Credit && metadata.Credit.value)
+        );
+        const description = getCommonsMetadataText(metadata.ObjectName && metadata.ObjectName.value);
+        return {
+            thumbnailUrl: thumbnailUrl.href,
+            descriptionUrl: descriptionUrl.href,
+            license,
+            artist,
+            description
+        };
+    }
+
+    return null;
+}
+
+async function appendRelatedImages(relatedPages, relatedSection, requestId, query, signal) {
+    const results = await Promise.all(relatedPages.map(async (page) => {
+        try {
+            const image = await findOpenCommonsImage(page, signal);
+            return image ? { page, image } : null;
+        } catch (error) {
+            if (error.name !== "AbortError") {
+                console.error(`Unable to load an open Wikimedia Commons image for "${page.title}".`, error);
+            }
+            return null;
+        }
+    }));
+
+    if (
+        requestId !== wikipediaRequestId ||
+        query !== searchInput.value.trim() ||
+        !relatedSection.isConnected
+    ) return;
+
+    const images = results.filter(Boolean);
+    if (!images.length) return;
+
+    const imageSection = document.createElement("div");
+    imageSection.className = "related-images";
+    const heading = document.createElement("h3");
+    heading.className = "related-images-heading";
+    heading.textContent = "Related images";
+    const imageList = document.createElement("div");
+    imageList.className = "related-image-list";
+
+    images.forEach(({ page, image }) => {
+        const card = document.createElement("a");
+        card.className = "related-image-card";
+        card.href = image.descriptionUrl;
+        card.target = "_blank";
+        card.rel = "noopener noreferrer";
+        card.setAttribute("aria-label", `View image for ${page.title} on Wikimedia Commons`);
+
+        const thumbnail = document.createElement("img");
+        thumbnail.src = image.thumbnailUrl;
+        thumbnail.alt = image.description || `Image related to ${page.title}`;
+        thumbnail.loading = "lazy";
+        thumbnail.decoding = "async";
+        thumbnail.addEventListener("error", () => {
+            card.remove();
+            if (!imageList.children.length) imageSection.remove();
+        }, { once: true });
+
+        const title = document.createElement("span");
+        title.className = "related-image-title";
+        title.textContent = page.title;
+        const credit = document.createElement("span");
+        credit.className = "related-image-credit";
+        credit.textContent = `${image.artist ? `${image.artist} · ` : ""}${image.license} · Wikimedia Commons`;
+        credit.title = credit.textContent;
+
+        card.append(thumbnail, title, credit);
+        imageList.appendChild(card);
+    });
+
+    if (!imageList.children.length) return;
+    imageSection.append(heading, imageList);
+    relatedSection.appendChild(imageSection);
+}
+
 function splitTranslationChunks(text, maxLength = 450) {
     const chunks = [];
     let remaining = text.trim();
@@ -3800,6 +4003,13 @@ async function loadWikipediaResults(query, requestId) {
 
             relatedSection.append(relatedHeading, relatedList);
             wikipediaResults.appendChild(relatedSection);
+            appendRelatedImages(
+                relatedPages,
+                relatedSection,
+                requestId,
+                query,
+                wikipediaRequestController.signal
+            );
         }
     } catch (error) {
         if (error.name === "AbortError") return;
