@@ -825,23 +825,16 @@ body {
 }
 
 .related-image-card {
-    display: grid;
-    align-content: start;
     gap: 5px;
-    flex: 0 0 clamp(160px, 42vw, 220px);
+    flex: 0 0 calc((100% - 12px) / 2);
     min-width: 0;
     color: #111;
     text-decoration: none;
     scroll-snap-align: start;
 }
 
-.related-image-card img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    border-radius: 12px;
-    background: #e9eaec;
-    object-fit: cover;
+.related-image-card.card-landscape {
+    flex-basis: 100%;
 }
 
 .related-image-title {
@@ -965,7 +958,7 @@ body.dark-theme .related-image-list::-webkit-scrollbar-thumb {
     background: #555861;
 }
 
-body.dark-theme .related-image-card img {
+body.dark-theme .related-image-card .feed-media {
     background: var(--theme-control);
 }
 
@@ -3614,7 +3607,7 @@ async function findOpenCommonsImages(page, signal) {
         gsrnamespace: "6",
         gsrlimit: "16",
         prop: "imageinfo",
-        iiprop: "url|extmetadata",
+        iiprop: "url|size|extmetadata",
         iiurlwidth: "640",
         format: "json",
         origin: "*"
@@ -3659,7 +3652,9 @@ async function findOpenCommonsImages(page, signal) {
             descriptionUrl: descriptionUrl.href,
             license,
             artist,
-            description
+            description,
+            width: Number(imageInfo.width) || 0,
+            height: Number(imageInfo.height) || 0
         });
         if (images.length === 3) break;
     }
@@ -3746,12 +3741,15 @@ async function appendRelatedImages(relatedPages, relatedSection, requestId, quer
 
     images.forEach(({ page, image }) => {
         const card = document.createElement("a");
-        card.className = "related-image-card";
+        card.className = "related-image-card feed-card";
+        if (image.width > image.height) card.classList.add("card-landscape");
         card.href = image.descriptionUrl;
         card.target = "_blank";
         card.rel = "noopener noreferrer";
         card.setAttribute("aria-label", `View image for ${page.title} on Wikimedia Commons`);
 
+        const media = document.createElement("div");
+        media.className = "feed-media";
         const thumbnail = document.createElement("img");
         thumbnail.src = image.thumbnailUrl;
         thumbnail.alt = image.description || `Image related to ${page.title}`;
@@ -3761,6 +3759,7 @@ async function appendRelatedImages(relatedPages, relatedSection, requestId, quer
             card.remove();
             if (!imageList.children.length) imageSection.remove();
         }, { once: true });
+        media.appendChild(thumbnail);
 
         const title = document.createElement("span");
         title.className = "related-image-title";
@@ -3770,7 +3769,7 @@ async function appendRelatedImages(relatedPages, relatedSection, requestId, quer
         credit.textContent = `${image.artist ? `${image.artist} · ` : ""}${image.license} · Wikimedia Commons`;
         credit.title = credit.textContent;
 
-        card.append(thumbnail, title, credit);
+        card.append(media, title, credit);
         imageList.appendChild(card);
     });
 
