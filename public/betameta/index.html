@@ -427,15 +427,17 @@ body {
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: transparent;
-    color: #77777e;
+    background: #e9edf3;
+    color: #4b5563;
     cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
     -webkit-tap-highlight-color: transparent;
 }
 
 .wikipedia-translate-btn:hover:not(:disabled) {
-    background: rgba(0, 0, 0, 0.06);
+    background: #dce3ed;
     color: #111;
+    transform: translateY(-1px);
 }
 
 .wikipedia-translate-btn:focus-visible {
@@ -451,6 +453,43 @@ body {
 .wikipedia-translate-btn svg {
     width: 20px;
     height: 20px;
+}
+
+.wikipedia-translate-btn.is-translating {
+    background: rgba(47, 128, 237, 0.12);
+    color: var(--accent-blue);
+    opacity: 1;
+    animation: translate-button-pulse 1.4s ease-in-out infinite;
+}
+
+.wikipedia-translate-btn.is-translating svg {
+    animation: translate-icon-spin 1.2s ease-in-out infinite;
+}
+
+@keyframes translate-button-pulse {
+    50% {
+        box-shadow: 0 0 0 4px rgba(47, 128, 237, 0.12);
+    }
+}
+
+@keyframes translate-icon-spin {
+    0% {
+        transform: rotate(0deg);
+    }
+    70% {
+        transform: rotate(360deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wikipedia-translate-btn,
+    .wikipedia-translate-btn svg {
+        animation: none !important;
+        transition: none;
+    }
 }
 
 .wikipedia-result {
@@ -609,11 +648,17 @@ body.dark-theme .search-wikipedia-results .search-result-heading {
 
 body.dark-theme .wikipedia-translate-btn {
     color: var(--theme-muted);
+    background: var(--theme-control);
 }
 
 body.dark-theme .wikipedia-translate-btn:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.1);
     color: var(--theme-text);
+}
+
+body.dark-theme .wikipedia-translate-btn.is-translating {
+    background: rgba(47, 128, 237, 0.2);
+    color: #8dbbff;
 }
 
 body.dark-theme .wikipedia-translation-note {
@@ -3426,6 +3471,7 @@ async function loadWikipediaResults(query, requestId) {
 
             isTranslating = true;
             heading.translateButton.disabled = true;
+            heading.translateButton.classList.add("is-translating");
             heading.translateButton.setAttribute("aria-label", "Translating answer to Japanese");
             heading.translateButton.title = "Translating answer to Japanese";
             translationStatus.textContent = "Translating with MyMemory…";
@@ -3470,6 +3516,7 @@ async function loadWikipediaResults(query, requestId) {
                 heading.translateButton.setAttribute("aria-label", "Retry Japanese translation");
                 heading.translateButton.title = "Retry Japanese translation";
             } finally {
+                heading.translateButton.classList.remove("is-translating");
                 if (requestId === wikipediaRequestId && article.isConnected) {
                     isTranslating = false;
                     heading.translateButton.disabled = false;
