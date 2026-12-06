@@ -622,16 +622,19 @@ body {
     transform: translateY(2px);
 }
 
-.wikipedia-answer-text {
+.wikipedia-answer-text,
+.wikipedia-result > a {
     transition: opacity 0.28s ease, filter 0.28s ease;
 }
 
-.wikipedia-answer-text.translation-changing {
+.wikipedia-answer-text.translation-changing,
+.wikipedia-result > a.translation-changing {
     opacity: 0.28;
     filter: blur(1.5px);
 }
 
-.wikipedia-answer-text.translation-pending {
+.wikipedia-answer-text.translation-pending,
+.wikipedia-result > a.translation-pending {
     animation:
         wikipedia-answer-blur-away 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards,
         wikipedia-answer-pending-blink 2.2s ease-in-out 0.72s infinite;
@@ -647,7 +650,8 @@ body {
     50% { opacity: 0.56; filter: blur(1.2px); }
 }
 
-.wikipedia-answer-text.is-entering {
+.wikipedia-answer-text.is-entering,
+.wikipedia-result > a.is-entering {
     animation: wikipedia-answer-fade-in 0.42s ease both;
 }
 
@@ -680,7 +684,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .wikipedia-result p,
     .wikipedia-translate-btn,
-    .wikipedia-answer-text {
+    .wikipedia-answer-text,
+    .wikipedia-result > a {
         transition: none;
     }
 
@@ -692,11 +697,13 @@ body {
         animation: none;
     }
 
-    .wikipedia-answer-text.is-entering {
+    .wikipedia-answer-text.is-entering,
+    .wikipedia-result > a.is-entering {
         animation: none;
     }
 
-    .wikipedia-answer-text.translation-pending {
+    .wikipedia-answer-text.translation-pending,
+    .wikipedia-result > a.translation-pending {
         animation: none;
     }
 
@@ -4175,20 +4182,26 @@ async function loadWikipediaResults(query, requestId) {
         let translationRequestId = 0;
         async function transitionAnswer(update) {
             answerText.classList.remove("is-entering");
+            link.classList.remove("is-entering");
             description.classList.add("translation-changing");
             answerText.classList.add("translation-changing");
+            link.classList.add("translation-changing");
             description.offsetHeight;
             await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
             if (!article.isConnected) {
                 description.classList.remove("translation-changing");
                 answerText.classList.remove("translation-changing");
+                link.classList.remove("translation-changing");
                 return;
             }
             update();
             description.classList.remove("translation-changing");
             answerText.classList.remove("translation-changing");
+            link.classList.remove("translation-changing");
             answerText.offsetHeight;
             answerText.classList.add("is-entering");
+            link.offsetHeight;
+            link.classList.add("is-entering");
         }
 
         function animateTranslationIcon() {
@@ -4230,6 +4243,7 @@ async function loadWikipediaResults(query, requestId) {
             description.setAttribute("aria-busy", "true");
             translationError.hidden = true;
             answerText.classList.add("translation-pending");
+            link.classList.add("translation-pending");
 
             try {
                 const translation = await translateWikipediaTextToJapanese(primaryArticle.extract);
@@ -4254,6 +4268,7 @@ async function loadWikipediaResults(query, requestId) {
                 }
 
                 answerText.classList.remove("translation-pending");
+                link.classList.remove("translation-pending");
                 await transitionAnswer(() => {
                     activeSentences = translatedSentences;
                     initialSentenceCount = Math.min(2, activeSentences.length);
@@ -4275,6 +4290,7 @@ async function loadWikipediaResults(query, requestId) {
                 if (!article.isConnected || currentTranslationRequestId !== translationRequestId) return;
                 console.error("Unable to translate Wikipedia answer to Japanese.", error);
                 answerText.classList.remove("translation-pending");
+                link.classList.remove("translation-pending");
                 description.classList.remove("translation-changing");
                 translationError.textContent = "Translation is unavailable right now. The original answer and titles are unchanged.";
                 translationError.hidden = false;
@@ -4285,6 +4301,7 @@ async function loadWikipediaResults(query, requestId) {
                     translateButton.disabled = false;
                     translateButton.classList.remove("is-loading");
                     answerText.classList.remove("translation-pending");
+                    link.classList.remove("translation-pending");
                     description.removeAttribute("aria-busy");
                 }
             }
