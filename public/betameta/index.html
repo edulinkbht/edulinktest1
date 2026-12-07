@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
 <title>EduLink</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -845,10 +846,14 @@ body {
     transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-.related-search-info-trigger:hover,
-.related-search-info-trigger[aria-expanded="true"] {
+.related-search-info-trigger:hover:not([aria-expanded="true"]) {
     background: #eef0f3;
     color: #242428;
+}
+
+.related-search-info-trigger[aria-expanded="true"] {
+    background: transparent;
+    color: var(--accent-blue);
 }
 
 .related-search-info-trigger:focus-visible {
@@ -1023,45 +1028,6 @@ body {
     }
 }
 
-@media (max-width: 767.98px) {
-    body.related-search-modal-open .app .bottom-nav {
-        display: flex !important;
-    }
-
-    .related-search-info-dialog.is-modal[open] .related-search-info-card {
-        margin-bottom: calc(76px + env(safe-area-inset-bottom));
-        padding-bottom: 30px;
-        border-bottom: 1px solid #e8e8eb;
-        border-radius: 26px;
-    }
-
-    .related-search-info-dialog.is-modal::backdrop {
-        background: linear-gradient(
-            to bottom,
-            rgba(13, 16, 23, 0.46) 0,
-            rgba(13, 16, 23, 0.46) calc(100% - 76px - env(safe-area-inset-bottom)),
-            transparent calc(100% - 76px - env(safe-area-inset-bottom)),
-            transparent 100%
-        );
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-    }
-
-    body.dark-theme .related-search-info-dialog.is-modal::backdrop {
-        background: linear-gradient(
-            to bottom,
-            rgba(0, 0, 0, 0.62) 0,
-            rgba(0, 0, 0, 0.62) calc(100% - 76px - env(safe-area-inset-bottom)),
-            transparent calc(100% - 76px - env(safe-area-inset-bottom)),
-            transparent 100%
-        );
-    }
-
-    body.dark-theme.related-search-modal-open .bottom-nav {
-        background: var(--theme-surface);
-    }
-}
-
 @keyframes related-search-sheet-enter {
     from { opacity: 0.7; transform: translateY(100%); }
     to { opacity: 1; transform: translateY(0); }
@@ -1078,6 +1044,10 @@ body {
 
 body.related-search-modal-open {
     overflow: hidden;
+}
+
+body.dark-theme.related-search-modal-open {
+    background: var(--theme-surface);
 }
 
 .related-search-list {
@@ -1298,10 +1268,14 @@ body.dark-theme .related-search-info-trigger {
     color: var(--theme-muted);
 }
 
-body.dark-theme .related-search-info-trigger:hover,
-body.dark-theme .related-search-info-trigger[aria-expanded="true"] {
+body.dark-theme .related-search-info-trigger:hover:not([aria-expanded="true"]) {
     background: var(--theme-hover);
     color: var(--theme-text);
+}
+
+body.dark-theme .related-search-info-trigger[aria-expanded="true"] {
+    background: transparent;
+    color: var(--accent-blue);
 }
 
 body.dark-theme .related-search-info-dialog {
@@ -1344,6 +1318,11 @@ body.dark-theme .related-search-button {
 
 body.dark-theme .related-search-button svg {
     color: var(--theme-muted);
+}
+
+body.dark-theme .related-search-button:hover,
+body.dark-theme .related-search-button:hover svg {
+    color: var(--accent-blue);
 }
 
 body.dark-theme .related-images-heading,
@@ -3912,6 +3891,15 @@ let wikipediaRequestController = null;
 let wikipediaRequestId = 0;
 let preferredTranslationProvider = "mymemory";
 let activeRelatedSearchInfo = null;
+const systemThemeColorMeta = document.querySelector('meta[name="theme-color"]');
+
+function setSystemNavigationBarColor(isOverlayOpen) {
+    if (!systemThemeColorMeta) return;
+    const isDarkTheme = document.body.classList.contains("dark-theme");
+    systemThemeColorMeta.content = isOverlayOpen
+        ? (isDarkTheme ? "#151515" : "#ffffff")
+        : (isDarkTheme ? "#080808" : "#ffffff");
+}
 
 function closeRelatedSearchInfo(animate = true, restoreFocus = true) {
     const state = activeRelatedSearchInfo;
@@ -3927,6 +3915,7 @@ function closeRelatedSearchInfo(animate = true, restoreFocus = true) {
         state.dialog.remove();
         if (!activeRelatedSearchInfo || activeRelatedSearchInfo.mode !== "modal") {
             document.body.classList.remove("related-search-modal-open");
+            if (state.mode === "modal") setSystemNavigationBarColor(false);
         }
         if (restoreFocus && state.trigger.isConnected) state.trigger.focus();
     };
@@ -4993,6 +4982,7 @@ async function loadWikipediaResults(query, requestId) {
 
                 if (mode === "modal") {
                     document.body.classList.add("related-search-modal-open");
+                    setSystemNavigationBarColor(true);
                     relatedInfoDialog.showModal();
                 } else {
                     relatedInfoDialog.show();
