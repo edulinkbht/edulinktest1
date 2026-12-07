@@ -777,9 +777,14 @@ body {
     }
 
     .related-search-info-dialog.is-popover[open] .related-search-info-card,
+    .related-search-info-dialog.is-modal.is-opening[open] .related-search-info-card,
     .related-search-info-dialog.is-modal[open] .related-search-info-card,
     .related-search-info-dialog.is-closing .related-search-info-card {
         animation: none;
+    }
+
+    .related-search-info-close {
+        transition: none;
     }
 }
 
@@ -888,19 +893,6 @@ body {
     gap: 12px;
 }
 
-.related-search-info-mark {
-    display: grid;
-    flex: 0 0 40px;
-    width: 40px;
-    height: 40px;
-    place-items: center;
-    border-radius: 13px;
-    background: #edf4ff;
-    color: var(--accent-blue);
-    font-size: 19px;
-    font-weight: 800;
-}
-
 .related-search-info-title {
     flex: 1;
     color: inherit;
@@ -917,20 +909,21 @@ body {
     width: 36px;
     height: 36px;
     border: 0;
-    border-radius: 11px;
-    background: #f2f3f5;
-    color: #62636b;
+    border-radius: 50%;
+    background: transparent;
+    color: #77777e;
     cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .related-search-info-close:hover {
-    background: #e8eaf0;
+    background: #f0f1f3;
     color: #242428;
 }
 
 .related-search-info-close svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
 }
 
 .related-search-info-description {
@@ -974,36 +967,59 @@ body {
         max-height: min(72vh, 560px);
         max-height: min(72dvh, 560px);
         overflow-y: auto;
-        padding: 10px 24px calc(28px + env(safe-area-inset-bottom));
+        padding: 14px 26px calc(38px + env(safe-area-inset-bottom));
         border: 1px solid #e8e8eb;
         border-bottom: 0;
-        border-radius: 24px 24px 0 0;
+        border-radius: 26px 26px 0 0;
         background: #fff;
         box-shadow: 0 -12px 42px rgba(20, 24, 34, 0.16);
-        animation: related-search-sheet-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        transform: translateY(var(--related-sheet-offset, 0px));
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .related-search-info-dialog.is-modal.is-opening[open] .related-search-info-card {
+        animation: related-search-sheet-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .related-search-info-dialog.is-modal.is-dragging .related-search-info-card {
+        animation: none;
+        transition: none;
+        transform: translateY(var(--related-sheet-offset, 0px));
     }
 
     .related-search-info-dialog.is-modal .related-search-info-handle {
         display: flex;
         justify-content: center;
-        padding: 4px 0 16px;
+        padding: 6px 0 20px;
         touch-action: pan-x;
         cursor: grab;
     }
 
     .related-search-info-handle span {
-        width: 38px;
-        height: 4px;
+        width: 42px;
+        height: 5px;
         border-radius: 999px;
         background: #c8cbd1;
     }
 
     .related-search-info-dialog.is-closing .related-search-info-card {
-        animation: related-search-sheet-close 0.24s ease-in both;
+        animation: related-search-sheet-close 0.34s cubic-bezier(0.32, 0, 0.2, 1) both;
     }
 
     .related-search-info-dialog.is-closing::backdrop {
-        animation: related-search-backdrop-close 0.24s ease-in both;
+        animation: related-search-backdrop-close 0.34s ease-in both;
+    }
+
+    .related-search-info-dialog.is-modal .related-search-info-title {
+        font-size: 19px;
+    }
+
+    .related-search-info-dialog.is-modal .related-search-info-description {
+        font-size: 16px;
+    }
+
+    .related-search-info-dialog.is-modal .related-search-info-card {
+        min-height: 240px;
     }
 }
 
@@ -1013,7 +1029,7 @@ body {
 }
 
 @keyframes related-search-sheet-close {
-    from { opacity: 1; transform: translateY(0); }
+    from { opacity: 1; transform: translateY(var(--related-sheet-offset, 0px)); }
     to { opacity: 0.7; transform: translateY(100%); }
 }
 
@@ -1251,7 +1267,7 @@ body.dark-theme .related-search-info-trigger[aria-expanded="true"] {
 
 body.dark-theme .related-search-info-dialog {
     border-color: var(--theme-border);
-    background: var(--theme-surface);
+    background: var(--theme-bg);
     color: var(--theme-text);
 }
 
@@ -1259,12 +1275,8 @@ body.dark-theme .related-search-info-dialog::backdrop {
     background: rgba(0, 0, 0, 0.62);
 }
 
-body.dark-theme .related-search-info-mark {
-    background: rgba(47, 128, 237, 0.16);
-}
-
 body.dark-theme .related-search-info-close {
-    background: var(--theme-control);
+    background: transparent;
     color: var(--theme-muted);
 }
 
@@ -1279,7 +1291,7 @@ body.dark-theme .related-search-info-description {
 
 body.dark-theme .related-search-info-dialog.is-modal .related-search-info-card {
     border-color: var(--theme-border);
-    background: var(--theme-surface);
+    background: var(--theme-bg);
 }
 
 body.dark-theme .related-search-info-handle span {
@@ -3870,6 +3882,8 @@ function closeRelatedSearchInfo(animate = true, restoreFocus = true) {
     state.trigger.setAttribute("aria-expanded", "false");
 
     const finishClosing = () => {
+        state.dialog.classList.remove("is-opening", "is-dragging", "is-closing");
+        state.dialog.style.removeProperty("--related-sheet-offset");
         if (state.dialog.open) state.dialog.close();
         state.dialog.remove();
         if (!activeRelatedSearchInfo || activeRelatedSearchInfo.mode !== "modal") {
@@ -3879,8 +3893,9 @@ function closeRelatedSearchInfo(animate = true, restoreFocus = true) {
     };
 
     if (state.mode === "modal" && animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        state.dialog.classList.remove("is-opening", "is-dragging");
         state.dialog.classList.add("is-closing");
-        window.setTimeout(finishClosing, 240);
+        window.setTimeout(finishClosing, 340);
     } else {
         finishClosing();
     }
@@ -4884,11 +4899,6 @@ async function loadWikipediaResults(query, requestId) {
 
             const relatedInfoHeader = document.createElement("div");
             relatedInfoHeader.className = "related-search-info-header";
-            const relatedInfoMark = document.createElement("span");
-            relatedInfoMark.className = "related-search-info-mark";
-            relatedInfoMark.setAttribute("aria-hidden", "true");
-            relatedInfoMark.textContent = "i";
-
             const relatedInfoClose = document.createElement("button");
             relatedInfoClose.className = "related-search-info-close";
             relatedInfoClose.type = "button";
@@ -4897,15 +4907,27 @@ async function loadWikipediaResults(query, requestId) {
             relatedInfoCloseIcon.setAttribute("viewBox", "0 0 24 24");
             relatedInfoCloseIcon.setAttribute("fill", "none");
             relatedInfoCloseIcon.setAttribute("stroke", "currentColor");
-            relatedInfoCloseIcon.setAttribute("stroke-width", "2");
+            relatedInfoCloseIcon.setAttribute("stroke-width", "1.8");
             relatedInfoCloseIcon.setAttribute("stroke-linecap", "round");
+            relatedInfoCloseIcon.setAttribute("stroke-linejoin", "round");
             const relatedInfoClosePath = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            relatedInfoClosePath.setAttribute("d", "M6 6l12 12M18 6L6 18");
+            relatedInfoClosePath.setAttribute("d", "M7 7l10 10M17 7L7 17");
             relatedInfoCloseIcon.appendChild(relatedInfoClosePath);
             relatedInfoClose.appendChild(relatedInfoCloseIcon);
-            relatedInfoHeader.append(relatedInfoMark, relatedInfoTitle, relatedInfoClose);
+            relatedInfoHeader.append(relatedInfoTitle, relatedInfoClose);
             relatedInfoCard.append(relatedInfoHandle, relatedInfoHeader, relatedInfoDescription);
             relatedInfoDialog.appendChild(relatedInfoCard);
+
+            relatedInfoCard.addEventListener("animationend", (event) => {
+                if (event.animationName === "related-search-sheet-enter") {
+                    relatedInfoDialog.classList.remove("is-opening");
+                }
+            });
+            relatedInfoCard.addEventListener("transitionend", (event) => {
+                if (event.propertyName === "transform" && !relatedInfoDialog.classList.contains("is-dragging")) {
+                    relatedInfoDialog.style.removeProperty("--related-sheet-offset");
+                }
+            });
 
             relatedInfoTrigger.addEventListener("click", () => {
                 if (activeRelatedSearchInfo && activeRelatedSearchInfo.trigger === relatedInfoTrigger) {
@@ -4915,11 +4937,13 @@ async function loadWikipediaResults(query, requestId) {
                 if (activeRelatedSearchInfo) closeRelatedSearchInfo(false, false);
 
                 const mode = window.matchMedia("(min-width: 1200px)").matches ? "popover" : "modal";
-                relatedInfoDialog.classList.remove("is-popover", "is-modal", "is-closing");
+                relatedInfoDialog.classList.remove("is-popover", "is-modal", "is-opening", "is-dragging", "is-closing");
                 relatedInfoDialog.classList.add(`is-${mode}`);
+                if (mode === "modal") relatedInfoDialog.classList.add("is-opening");
                 relatedInfoDialog.style.width = "";
                 relatedInfoDialog.style.left = "";
                 relatedInfoDialog.style.top = "";
+                relatedInfoDialog.style.removeProperty("--related-sheet-offset");
                 document.body.appendChild(relatedInfoDialog);
                 activeRelatedSearchInfo = {
                     dialog: relatedInfoDialog,
@@ -4959,15 +4983,30 @@ async function loadWikipediaResults(query, requestId) {
                 if (!activeRelatedSearchInfo || activeRelatedSearchInfo.dialog !== relatedInfoDialog || activeRelatedSearchInfo.mode !== "modal") return;
                 if (event.pointerType === "mouse" && event.button !== 0) return;
                 relatedInfoSwipeStartY = event.clientY;
+                relatedInfoDialog.classList.remove("is-opening");
+                relatedInfoDialog.classList.add("is-dragging");
+                relatedInfoDialog.style.setProperty("--related-sheet-offset", "0px");
+            });
+            relatedInfoHandle.addEventListener("pointermove", (event) => {
+                if (relatedInfoSwipeStartY === null) return;
+                const swipeDistance = Math.max(0, event.clientY - relatedInfoSwipeStartY);
+                relatedInfoDialog.style.setProperty("--related-sheet-offset", `${swipeDistance}px`);
             });
             relatedInfoHandle.addEventListener("pointerup", (event) => {
                 if (relatedInfoSwipeStartY === null) return;
                 const swipeDistance = event.clientY - relatedInfoSwipeStartY;
                 relatedInfoSwipeStartY = null;
-                if (swipeDistance > 64) closeRelatedSearchInfo();
+                if (swipeDistance > 64) {
+                    closeRelatedSearchInfo();
+                } else {
+                    relatedInfoDialog.classList.remove("is-dragging");
+                    relatedInfoDialog.style.setProperty("--related-sheet-offset", "0px");
+                }
             });
             relatedInfoHandle.addEventListener("pointercancel", () => {
                 relatedInfoSwipeStartY = null;
+                relatedInfoDialog.classList.remove("is-dragging");
+                relatedInfoDialog.style.setProperty("--related-sheet-offset", "0px");
             });
 
             relatedHeading.append(relatedHeadingText, relatedInfoTrigger);
