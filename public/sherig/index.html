@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="dz" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sherig — རྫོང་ཁ AI</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans, Merriweather & Noto Sans Tibetan (for crisp Dzongkha rendering) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Noto+Sans+Tibetan:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans Tibetan"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            serif: ['"Merriweather"', '"Noto Sans Tibetan"', 'Georgia', 'Cambria', '"Times New Roman"', 'Times', 'serif'],
+            dz: ['"Thin Wang T Joyig"', '"Noto Sans Tibetan"', '"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          keyframes: {
+            pulseDot: {
+              '0%, 80%, 100%': { transform: 'scale(0.65)', opacity: '0.35' },
+              '40%': { transform: 'scale(1)', opacity: '0.95' },
+            },
+            fadeSlideUp: {
+              '0%': { opacity: '0', transform: 'translateY(8px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            menuIn: {
+              '0%': { opacity: '0', transform: 'scale(0.96) translateY(-4px)' },
+              '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+            },
+            menuUp: {
+              '0%': { opacity: '0', transform: 'scale(0.96) translateY(4px)' },
+              '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+            },
+          },
+          animation: {
+            'dot-1': 'pulseDot 1.3s infinite ease-in-out 0s',
+            'dot-2': 'pulseDot 1.3s infinite ease-in-out 0.18s',
+            'dot-3': 'pulseDot 1.3s infinite ease-in-out 0.36s',
+            'msg-in': 'fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'menu-in': 'menuIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            'menu-up': 'menuUp 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    @font-face {
+      font-family: "Thin Wang T Joyig";
+      src: url("../font/ThinWangTJoyig-Regular.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      unicode-range: U+0F00-0FFF;
+    }
+
+    :root {
+      --canvas-bg: #FFFFFF;
+      --canvas-bg-70: rgba(255, 255, 255, 0.72);
+      --canvas-bg-0: rgba(255, 255, 255, 0);
+    }
+
+    html.dark {
+      --canvas-bg: #080808;
+      --canvas-bg-70: rgba(8, 8, 8, 0.72);
+      --canvas-bg-0: rgba(8, 8, 8, 0);
+    }
+
+    /* Prevent desynchronized CSS transition/gradient glitches during theme switch */
+    html.theme-switching *,
+    html.theme-switching *::before,
+    html.theme-switching *::after {
+      transition: none !important;
+    }
+
+    /* Exact canvas-matched bottom fade apron below the header */
+    .header-fade-apron {
+      background: linear-gradient(
+        to bottom,
+        var(--canvas-bg) 0%,
+        var(--canvas-bg-70) 48%,
+        var(--canvas-bg-0) 100%
+      );
+    }
+
+    /* Completely hide default scrollbars while keeping smooth scrolling functional */
+    .chat-scroll {
+      scrollbar-width: none; /* Firefox */
+      -ms-overflow-style: none; /* IE and Edge */
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0px,
+        rgba(0, 0, 0, 0.35) 10px,
+        rgba(0, 0, 0, 1) 26px,
+        rgba(0, 0, 0, 1) 100%
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0px,
+        rgba(0, 0, 0, 0.35) 10px,
+        rgba(0, 0, 0, 1) 26px,
+        rgba(0, 0, 0, 1) 100%
+      );
+    }
+    .chat-scroll::-webkit-scrollbar {
+      display: none; /* Chrome, Safari, Opera */
+    }
+
+    textarea {
+      field-sizing: content;
+      scrollbar-width: none;
+    }
+    textarea::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Extending Landmark Ruler Styles */
+    .ruler-landmark {
+      will-change: transform, width, opacity;
+    }
+
+    /* ChatGPT-style top & bottom alpha mask fade on the ruler */
+    .ruler-fade-mask {
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 1) 14%,
+        rgba(0, 0, 0, 1) 86%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 1) 14%,
+        rgba(0, 0, 0, 1) 86%,
+        transparent 100%
+      );
+    }
+
+    /* Thicker One-Shot AI Border Sweep & Fade Animation */
+    @keyframes aiBorderSweep {
+      0% {
+        transform: translate(-50%, -50%) rotate(0deg) scale(1);
+      }
+      100% {
+        transform: translate(-50%, -50%) rotate(420deg) scale(1);
+      }
+    }
+
+    @keyframes aiRingFade {
+      0% {
+        opacity: 0;
+      }
+      14% {
+        opacity: 1;
+      }
+      62% {
+        opacity: 0.95;
+      }
+      100% {
+        opacity: 0;
+      }
+    }
+
+    @keyframes aiShellGlow {
+      0% {
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      }
+      18% {
+        box-shadow: 0 0 28px -3px rgba(47, 128, 237, 0.45), 0 0 14px -2px rgba(129, 140, 248, 0.35);
+      }
+      65% {
+        box-shadow: 0 0 20px -5px rgba(47, 128, 237, 0.25);
+      }
+      100% {
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      }
+    }
+
+    .ai-composer-shell {
+      position: relative;
+      padding: 2.5px;
+      border-radius: 26px;
+      background-color: #E8E8EB;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    .dark .ai-composer-shell {
+      background-color: #262626;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .ai-composer-shell.ai-pulse-active {
+      animation: aiShellGlow 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .ai-border-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .ai-composer-shell.ai-pulse-active .ai-border-ring {
+      animation: aiRingFade 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .ai-border-spinner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 240%;
+      aspect-ratio: 1 / 1;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0%,
+        #2F80ED 14%,
+        #38BDF8 30%,
+        #6366F1 48%,
+        #A855F7 64%,
+        #38BDF8 80%,
+        #2F80ED 92%,
+        transparent 100%
+      );
+    }
+
+    .ai-composer-shell.ai-pulse-active .ai-border-spinner {
+      animation: aiBorderSweep 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes answerBlockIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .assistant-content > * {
+      animation: answerBlockIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .assistant-content > :nth-child(2) { animation-delay: 35ms; }
+    .assistant-content > :nth-child(3) { animation-delay: 70ms; }
+    .assistant-content > :nth-child(4) { animation-delay: 105ms; }
+
+    .assistant-content p { margin: 0.7em 0; }
+    .assistant-content p:first-child { margin-top: 0; }
+    .assistant-content p:last-child { margin-bottom: 0; }
+    .assistant-content h1,
+    .assistant-content h2,
+    .assistant-content h3 {
+      margin: 1.1em 0 0.45em;
+      font-family: "Plus Jakarta Sans", "Noto Sans Tibetan", sans-serif;
+      font-size: 1.08em;
+      font-weight: 700;
+      line-height: 1.45;
+      letter-spacing: -0.02em;
+    }
+    .assistant-content h1:first-child,
+    .assistant-content h2:first-child,
+    .assistant-content h3:first-child { margin-top: 0; }
+    .assistant-content ul,
+    .assistant-content ol { margin: 0.7em 0; padding-left: 1.5em; }
+    .assistant-content ul { list-style: disc; }
+    .assistant-content ol { list-style: decimal; }
+    .assistant-content li { padding-left: 0.2em; margin: 0.3em 0; }
+    .assistant-content li::marker { color: #2F80ED; }
+    .assistant-content strong { font-weight: 700; }
+    .assistant-content code {
+      padding: 0.12em 0.38em;
+      border: 1px solid rgba(127, 127, 127, 0.2);
+      border-radius: 0.4em;
+      background: rgba(127, 127, 127, 0.1);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.88em;
+    }
+    .assistant-content pre {
+      overflow-x: auto;
+      margin: 0.9em 0;
+      padding: 0.9em 1em;
+      border: 1px solid rgba(127, 127, 127, 0.22);
+      border-radius: 0.9em;
+      background: rgba(127, 127, 127, 0.09);
+      line-height: 1.6;
+    }
+    .assistant-content pre code {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font-size: 0.85em;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .assistant-content > * { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-[#FFFFFF] text-[#111111] dark:bg-[#080808] dark:text-[#F2F2F2] font-sans antialiased h-screen w-full flex flex-col items-center selection:bg-[#2F80ED]/20 selection:text-[#111111] dark:selection:text-[#F2F2F2] overflow-hidden">
+
+  <!-- ChatGPT-Style Conversational Scroll Ruler (Dedicated Right-Edge Rail) -->
+  <aside
+    id="scroll-ruler"
+    aria-label="Conversation scroll minimap"
+    role="slider"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"
+    tabindex="0"
+    class="ruler-fade-mask fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-40 h-[250px] sm:h-[280px] w-7 flex items-center justify-end select-none touch-none cursor-pointer"
+  >
+    <!-- 10 lines displayed immediately; recycles seamlessly past 10 prompts -->
+  </aside>
+
+  <!-- Compact Dedicated Top Header Bar -->
+  <header
+    id="app-header"
+    class="relative w-full shrink-0 z-50 bg-[#FFFFFF] dark:bg-[#080808]"
+  >
+    <div class="w-full px-3.5 pt-2.5 pb-1.5 sm:px-5 sm:pt-3.5 sm:pb-2 flex items-center justify-between gap-2.5">
+      <!-- Left: Sherig Brand Button -->
+      <div class="shrink-0">
+        <button
+          id="sherig-btn"
+          type="button"
+          class="h-10 pl-2.5 pr-3.5 rounded-full flex items-center gap-2 bg-[#F5F6F7] dark:bg-[#1C1C1C] border border-[#E8E8EB] dark:border-[#262626] text-[#111111] dark:text-[#F2F2F2] text-[15px] font-semibold tracking-[-0.01em] shadow-2xs hover:bg-[#E8E8EB]/80 dark:hover:bg-[#262626]/90 hover:border-[#77777E]/30 dark:hover:border-[#A0A0A0]/30 active:scale-95 transition-transform duration-150 cursor-pointer"
+        >
+          <img
+            src="https://res.cloudinary.com/dcpuyfslg/image/upload/v1787140183/idem_bv7it3.png"
+            alt="Sherig logo"
+            class="w-[26px] h-[26px] object-contain dark:brightness-0 dark:invert"
+          />
+          <span>Sherig</span>
+        </button>
+      </div>
+
+      <!-- Center: Borderless Chat Title (Desktop/Tablet) -->
+      <div class="hidden sm:flex flex-1 min-w-0 items-center justify-center px-3">
+        <h1
+          id="chat-title-text"
+          class="text-[14px] font-medium text-[#77777E] dark:text-[#A0A0A0] truncate max-w-[340px] md:max-w-[440px] tracking-[-0.01em] transition-opacity duration-200 select-none"
+        >
+          New chat
+        </h1>
+      </div>
+
+      <!-- Right: Settings & Profile Controls (Positioned Cleanly Left of the Ruler Lane) -->
+      <div id="top-controls-container" class="relative shrink-0 pr-8 sm:pr-11">
+        <div class="flex items-center gap-2">
+          <!-- Bordered Circle Settings Button -->
+          <button
+            id="settings-btn"
+            type="button"
+            aria-label="Theme and Settings"
+            aria-expanded="false"
+            class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center bg-[#F5F6F7] dark:bg-[#1C1C1C] border border-[#E8E8EB] dark:border-[#262626] text-[#111111] dark:text-[#F2F2F2] shadow-2xs hover:bg-[#E8E8EB]/80 dark:hover:bg-[#262626]/90 hover:border-[#77777E]/30 dark:hover:border-[#A0A0A0]/30 active:scale-95 transition-transform duration-150 cursor-pointer"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+          </button>
+
+          <!-- Bordered Profile Button -->
+          <button
+            id="account-btn"
+            type="button"
+            aria-label="Account Profile"
+            aria-expanded="false"
+            class="h-10 pl-1.5 pr-3.5 rounded-full shrink-0 flex items-center gap-2 bg-[#F5F6F7] dark:bg-[#1C1C1C] border border-[#E8E8EB] dark:border-[#262626] text-[#111111] dark:text-[#F2F2F2] text-[14px] font-medium shadow-2xs hover:bg-[#E8E8EB]/80 dark:hover:bg-[#262626]/90 hover:border-[#77777E]/30 dark:hover:border-[#A0A0A0]/30 active:scale-95 transition-transform duration-150 cursor-pointer"
+          >
+            <span class="w-7 h-7 rounded-full shrink-0 overflow-hidden bg-[#E8E8EB] dark:bg-[#262626] border border-[#E8E8EB] dark:border-[#262626]">
+              <img
+                id="btn-pfp-img"
+                src=""
+                alt="Profile picture"
+                class="w-full h-full object-cover"
+              />
+            </span>
+            <span>Profile</span>
+          </button>
+        </div>
+
+        <!-- Minimal Settings Dropdown Popover -->
+        <div
+          id="settings-popover"
+          role="menu"
+          class="hidden origin-top-right absolute right-8 sm:right-11 mt-2 w-80 max-w-[calc(100vw-2rem)] max-h-[min(80vh,680px)] overflow-y-auto rounded-2xl bg-[#F5F6F7] dark:bg-[#151515] border border-[#E8E8EB] dark:border-[#262626] shadow-lg p-3 space-y-3 z-50 animate-menu-in"
+        >
+          <section aria-labelledby="groq-key-heading" class="space-y-2">
+            <div class="px-1">
+              <h2 id="groq-key-heading" class="text-[12px] font-semibold text-[#111111] dark:text-[#F2F2F2]">Groq API key</h2>
+              <p class="mt-1 text-[11px] leading-relaxed text-[#77777E] dark:text-[#A0A0A0]">Saved only in this browser and sent directly to Groq. Don't use this on a shared device. Revoke any key previously added to the source code.</p>
+            </div>
+            <label for="groq-api-key-input" class="sr-only">Paste your Groq API key</label>
+            <input
+              id="groq-api-key-input"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Paste your Groq API key"
+              class="w-full rounded-xl border border-[#E8E8EB] dark:border-[#262626] bg-[#FFFFFF] dark:bg-[#080808] px-3 py-2.5 text-[13px] text-[#111111] dark:text-[#F2F2F2] placeholder-[#77777E] dark:placeholder-[#A0A0A0] outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20"
+            />
+            <div class="flex gap-2">
+              <button id="save-groq-key-btn" type="button" class="flex-1 rounded-xl bg-[#2F80ED] px-3 py-2 text-[12px] font-semibold text-white transition hover:bg-[#2671D5] active:scale-[0.98]">Save key</button>
+              <button id="remove-groq-key-btn" type="button" class="rounded-xl border border-[#E8E8EB] dark:border-[#262626] px-3 py-2 text-[12px] font-medium text-[#77777E] dark:text-[#A0A0A0] transition hover:bg-[#FFFFFF] dark:hover:bg-[#1C1C1C] active:scale-[0.98]">Remove</button>
+            </div>
+            <p id="groq-key-status" role="status" aria-live="polite" class="min-h-4 px-1 text-[11px] text-[#77777E] dark:text-[#A0A0A0]"></p>
+          </section>
+
+          <div class="h-px bg-[#E8E8EB] dark:bg-[#262626]"></div>
+
+          <!-- Theme Row -->
+          <div class="space-y-1.5">
+            <span class="block text-[10.5px] font-medium uppercase tracking-wider text-[#77777E] dark:text-[#A0A0A0] px-1">Theme</span>
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#FFFFFF] dark:bg-[#080808] border border-[#E8E8EB] dark:border-[#262626]">
+              <button
+                id="theme-dark-btn"
+                type="button"
+                class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[10px] text-[13px] font-medium cursor-pointer"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                </svg>
+                Dark
+              </button>
+              <button
+                id="theme-light-btn"
+                type="button"
+                class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-[10px] text-[13px] font-medium cursor-pointer"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4"/>
+                  <path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+                </svg>
+                Light
+              </button>
+            </div>
+          </div>
+
+          <!-- Text Size Row -->
+          <div class="space-y-1.5">
+            <span class="block text-[10.5px] font-medium uppercase tracking-wider text-[#77777E] dark:text-[#A0A0A0] px-1">Font Size</span>
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#FFFFFF] dark:bg-[#080808] border border-[#E8E8EB] dark:border-[#262626]">
+              <button
+                id="size-normal-btn"
+                type="button"
+                class="py-2 px-2.5 rounded-[10px] text-[13px] font-medium cursor-pointer"
+              >
+                Large
+              </button>
+              <button
+                id="size-large-btn"
+                type="button"
+                class="py-2 px-2.5 rounded-[10px] text-[13px] font-medium cursor-pointer"
+              >
+                Extra Large
+              </button>
+            </div>
+          </div>
+
+          <!-- Reply Language Mode Row -->
+          <div class="space-y-1.5">
+            <span class="block text-[10.5px] font-medium uppercase tracking-wider text-[#77777E] dark:text-[#A0A0A0] px-1">Reply Language</span>
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#FFFFFF] dark:bg-[#080808] border border-[#E8E8EB] dark:border-[#262626]">
+              <button
+                id="lang-dz-btn"
+                type="button"
+                class="py-2 px-2 rounded-[10px] text-[13px] font-medium cursor-pointer"
+              >
+                རྫོང་ཁ (Dz)
+              </button>
+              <button
+                id="lang-auto-btn"
+                type="button"
+                class="py-2 px-2 rounded-[10px] text-[13px] font-medium cursor-pointer"
+              >
+                English
+              </button>
+            </div>
+          </div>
+
+          <div class="h-px bg-[#E8E8EB] dark:bg-[#262626]"></div>
+
+          <!-- Clear Chat Action -->
+          <button
+            id="clear-chat-btn"
+            type="button"
+            class="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-transparent hover:border-[#E8E8EB] dark:hover:border-[#262626] text-[13.5px] font-medium text-[#111111] dark:text-[#F2F2F2] hover:bg-[#FFFFFF] dark:hover:bg-[#1C1C1C] active:scale-[0.98] transition-transform duration-150 cursor-pointer"
+          >
+            <span>Clear chat</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[#77777E] dark:text-[#A0A0A0]">
+              <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Minimal Account Dropdown Popover -->
+        <div
+          id="account-popover"
+          role="menu"
+          class="hidden origin-top-right absolute right-8 sm:right-11 mt-2 w-60 rounded-2xl bg-[#F5F6F7] dark:bg-[#151515] border border-[#E8E8EB] dark:border-[#262626] shadow-lg p-3 space-y-3 z-50 animate-menu-in"
+        >
+          <!-- Compact User Header -->
+          <div class="flex items-center gap-3 px-1 py-0.5">
+            <div class="w-9 h-9 rounded-full shrink-0 overflow-hidden bg-[#E8E8EB] dark:bg-[#1C1C1C] border border-[#E8E8EB] dark:border-[#262626]">
+              <img
+                id="menu-pfp-img"
+                src=""
+                alt="Profile picture"
+                class="w-full h-full object-cover"
+              />
+            </div>
+            <div class="min-w-0">
+              <p class="text-[13.5px] font-semibold text-[#111111] dark:text-[#F2F2F2] truncate">Alex Rivera</p>
+              <p id="active-groq-model-badge" class="text-[11.5px] text-[#77777E] dark:text-[#A0A0A0] truncate">Dzongkha AI · Groq</p>
+            </div>
+          </div>
+
+          <!-- PFP Picker -->
+          <div class="space-y-1.5">
+            <span class="block text-[10.5px] font-medium uppercase tracking-wider text-[#77777E] dark:text-[#A0A0A0] px-1">Avatar</span>
+            <div id="pfp-picker" class="grid grid-cols-4 gap-2 px-1">
+              <!-- PFP thumbnails injected here -->
+            </div>
+          </div>
+
+          <div class="h-px bg-[#E8E8EB] dark:bg-[#262626]"></div>
+
+          <!-- Minimal Account Links -->
+          <div class="space-y-1">
+            <button
+              type="button"
+              class="account-menu-item w-full flex items-center justify-between px-3 py-2 rounded-xl border border-transparent hover:border-[#E8E8EB] dark:hover:border-[#262626] text-[13.5px] font-medium text-[#111111] dark:text-[#F2F2F2] hover:bg-[#FFFFFF] dark:hover:bg-[#1C1C1C] active:scale-[0.98] transition-transform duration-150 cursor-pointer"
+            >
+              <span>Manage account</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[#77777E] dark:text-[#A0A0A0]">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="account-menu-item w-full flex items-center justify-between px-3 py-2 rounded-xl border border-transparent hover:border-[#E8E8EB] dark:hover:border-[#262626] text-[13.5px] font-medium text-[#111111] dark:text-[#F2F2F2] hover:bg-[#FFFFFF] dark:hover:bg-[#1C1C1C] active:scale-[0.98] transition-transform duration-150 cursor-pointer"
+            >
+              <span>Sign out</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[#77777E] dark:text-[#A0A0A0]">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Compact Sub-Header Title Row -->
+    <div class="flex sm:hidden items-center justify-center px-6 pb-1">
+      <span
+        id="chat-title-text-mobile"
+        class="text-[13px] font-medium text-[#77777E] dark:text-[#A0A0A0] truncate max-w-[85%] tracking-[-0.01em] transition-opacity duration-200 select-none"
+      >
+        New chat
+      </span>
+    </div>
+
+    <!-- Compact Soft Bottom Fade Apron Synced Directly to --canvas-bg -->
+    <div
+      aria-hidden="true"
+      class="header-fade-apron pointer-events-none absolute inset-x-0 top-full h-5"
+    ></div>
+  </header>
+
+  <!-- Centered borderless chat column directly on the canvas -->
+  <main class="w-full max-w-[620px] flex-1 min-h-0 flex flex-col px-4 sm:px-5">
+
+    <!-- Scrollable Chat Messages Area with Smooth Top Fade -->
+    <section
+      id="chat-feed"
+      aria-live="polite"
+      class="chat-scroll flex-1 min-h-0 overflow-y-auto pt-3 pb-6 space-y-6"
+    >
+      <!-- Messages injected here -->
+    </section>
+
+    <!-- Gemini-Style Rectangular Composer Box (Pure White in Light Mode + One-Shot AI Border Sweep on Press) -->
+    <footer class="pb-5 pt-2 shrink-0 bg-[#FFFFFF] dark:bg-[#080808]">
+      <div id="composer-shell" class="ai-composer-shell">
+        <!-- Thicker Animated Blue/Rainbow AI Border Layer (Plays Once on Press & Fades Out) -->
+        <div class="ai-border-ring" aria-hidden="true">
+          <div class="ai-border-spinner"></div>
+        </div>
+
+        <form
+          id="chat-form"
+          class="relative z-10 flex flex-col bg-[#FFFFFF] dark:bg-[#151515] rounded-[23.5px] px-4 pt-3.5 pb-3"
+        >
+          <!-- Text Input Row -->
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="རྫོང་ཁ་ནང་འདྲི་བ་འདྲི་གནང་… (Ask in Dzongkha or English)"
+            aria-label="Message input"
+            class="w-full max-h-[150px] bg-transparent font-dz text-[18px] leading-[1.75] text-[#111111] dark:text-[#F2F2F2] placeholder-[#77777E] dark:placeholder-[#A0A0A0] resize-none focus:outline-none overflow-y-auto"
+          ></textarea>
+
+          <!-- Bottom Action Toolbar: Model + Dzongkha Toggle (Left) + Voice & Send (Right) -->
+          <div class="flex items-center justify-between gap-2 pt-3 mt-1">
+            <!-- Left: Model Selector + Dzongkha Reply Toggle -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <div id="model-selector-wrapper" class="relative">
+                <button
+                  id="model-btn"
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                  class="h-9 px-3.5 rounded-full inline-flex items-center gap-2 text-[13px] font-medium bg-[#F5F6F7] dark:bg-[#1C1C1C] border border-[#E8E8EB] dark:border-[#262626] text-[#111111] dark:text-[#F2F2F2] hover:bg-[#E8E8EB]/80 dark:hover:bg-[#262626]/90 hover:border-[#77777E]/30 dark:hover:border-[#A0A0A0]/30 active:scale-[0.98] transition-transform duration-150 cursor-pointer"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[#2F80ED]">
+                    <path d="M12 3l1.9 5.8L20 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4 10.7l5.8-1.9L12 3z"/>
+                  </svg>
+                  <span id="selected-model-label">Sherig 2.5 Pro</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="text-[#77777E] dark:text-[#A0A0A0]">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </button>
+
+                <!-- Model Popover Menu -->
+                <div
+                  id="model-popover"
+                  role="listbox"
+                  class="hidden origin-bottom-left absolute left-0 bottom-11 w-64 rounded-2xl bg-[#F5F6F7] dark:bg-[#151515] border border-[#E8E8EB] dark:border-[#262626] shadow-lg p-1.5 space-y-1 z-50 animate-menu-up"
+                >
+                  <button
+                    type="button"
+                    data-model="Sherig 2.5 Pro"
+                    data-tier="pro"
+                    class="model-option w-full text-left px-3 py-2.5 rounded-xl border border-transparent hover:border-[#E8E8EB] dark:hover:border-[#262626] flex items-center justify-between hover:bg-[#FFFFFF] dark:hover:bg-[#1C1C1C] cursor-pointer"
+                  >
+                    <div>
+                      <p class="text-[13.5px] font-medium text-[#111111] dark:text-[#F2F2F2]">Sherig 2.5 Pro</p>
+                      <p class="text-[11.5px] text-[#77777E] dark:text-[#A0A0A0]">Best available · Deep Dzongkha</p>
+                    </div>
+                    <span class="model-check text-[#2F80ED]">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-model="Sherig Flash"
+                    data-tier="flash"
+                    class="model-option w-full text-left px-3 py-2.5 rounded-xl border border-transparent hover:border-[#E8E8EB] dark:hover:border-[#262626] flex items-center justify-between hover:bg-[#FFFFFF] dark:hover:bg-[#1C1C1C] cursor-pointer"
+                  >
+                    <div>
+                      <p class="text-[13.5px] font-medium text-[#111111] dark:text-[#F2F2F2]">Sherig Flash</p>
+                      <p class="text-[11.5px] text-[#77777E] dark:text-[#A0A0A0]">Fastest · Everyday replies</p>
+                    </div>
+                    <span class="model-check hidden text-[#2F80ED]">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-model="Sherig Thinking"
+                    data-tier="thinking"
+                    class="model-option w-full text-left px-3 py-2.5 rounded-xl border border-transparent hover:border-[#E8E8EB] dark:hover:border-[#262626] flex items-center justify-between hover:bg-[#FFFFFF] dark:hover:bg-[#1C1C1C] cursor-pointer"
+                  >
+                    <div>
+                      <p class="text-[13.5px] font-medium text-[#111111] dark:text-[#F2F2F2]">Sherig Thinking</p>
+                      <p class="text-[11.5px] text-[#77777E] dark:text-[#A0A0A0]">Step-by-step analysis</p>
+                    </div>
+                    <span class="model-check hidden text-[#2F80ED]">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick Dzongkha Reply Pill (Active by default so every reply translates to Dzongkha) -->
+              <button
+                id="dz-mode-pill"
+                type="button"
+                aria-pressed="true"
+                title="Replies are translated to Dzongkha via Google Translate"
+                class="h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 font-dz text-[14.5px] font-semibold bg-[#2F80ED]/10 border !border-[#2F80ED]/60 !text-[#2F80ED] active:scale-[0.98] transition-transform duration-150 cursor-pointer"
+              >
+                <span>རྫོང་ཁ</span>
+              </button>
+            </div>
+
+            <!-- Right: Voice Mic Button + Send Button -->
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="voice-btn"
+                type="button"
+                aria-label="Voice input"
+                aria-pressed="false"
+                title="Voice input"
+                class="w-10 h-10 rounded-full flex items-center justify-center bg-[#F5F6F7] dark:bg-[#1C1C1C] border border-[#E8E8EB] dark:border-[#262626] text-[#111111] dark:text-[#F2F2F2] hover:bg-[#E8E8EB]/80 dark:hover:bg-[#262626]/90 hover:border-[#77777E]/30 dark:hover:border-[#A0A0A0]/30 active:scale-95 transition-transform duration-150 cursor-pointer"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" y1="19" x2="12" y2="22"/>
+                </svg>
+              </button>
+
+              <button
+                id="send-btn"
+                type="submit"
+                disabled
+                aria-label="Send message"
+                class="w-10 h-10 rounded-full shrink-0 flex items-center justify-center bg-[#2F80ED] border border-[#2F80ED] text-[#FFFFFF] disabled:bg-[#F5F6F7] disabled:border-[#E8E8EB] disabled:text-[#77777E] dark:disabled:bg-[#1C1C1C] dark:disabled:border-[#262626] dark:disabled:text-[#A0A0A0] hover:bg-[#2F80ED]/90 active:scale-95 transition-transform duration-150 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 19V5" />
+                  <path d="m5 12 7-7 7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      /* =========================================================================
+         Groq API + Auto-Model Discovery + Google Translate (Dzongkha <-> English)
+         ========================================================================= */
+      const GROQ_CHAT_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+      const GROQ_MODELS_ENDPOINT = 'https://api.groq.com/openai/v1/models';
+      const GROQ_API_KEY_STORAGE = 'sherig.groqApiKey';
+      const FALLBACK_GROQ_MODELS = [
+        'llama-3.1-8b-instant',
+        'llama-3.3-70b-versatile',
+        'meta-llama/llama-4-scout-17b-16e-instruct',
+        'meta-llama/llama-4-maverick-17b-128e-instruct',
+        'openai/gpt-oss-120b',
+        'openai/gpt-oss-20b',
+        'qwen/qwen3-32b',
+        'gemma2-9b-it',
+        'mixtral-8x7b-32768'
+      ];
+
+      let discoveredGroqModels = null;
+      let conversationHistory = [];
+
+      // Detect Tibetan / Dzongkha Unicode block (U+0F00 to U+0FFF)
+      function containsDzongkhaScript(text) {
+        return /[\u0F00-\u0FFF]/.test(text || '');
+      }
+
+      // Free, open client-side Google Translate endpoints (supports 'dz' Dzongkha)
+      async function fetchGoogleTranslateChunk(chunk, sourceLang, targetLang) {
+        const endpoints = [
+          `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(chunk)}`,
+          `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${encodeURIComponent(sourceLang)}&tl=${encodeURIComponent(targetLang)}&q=${encodeURIComponent(chunk)}`
+        ];
+
+        let lastErr = null;
+        for (const url of endpoints) {
+          try {
+            const res = await fetch(url);
+            if (!res.ok) {
+              lastErr = new Error(`Translation HTTP ${res.status}`);
+              continue;
+            }
+            const data = await res.json();
+
+            // Format 1: translate.googleapis.com/translate_a/single -> [[[translated, orig, ...], ...]]
+            if (Array.isArray(data) && Array.isArray(data[0])) {
+              const joined = data[0]
+                .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : (typeof seg === 'string' ? seg : '')))
+                .join('');
+              if (joined.trim()) return joined;
+            }
+
+            // Format 2: clients5.google.com -> ["translated string"] or [[translated, srcLang]]
+            if (Array.isArray(data) && typeof data[0] === 'string' && data[0].trim()) {
+              return data[0];
+            }
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+
+        throw lastErr || new Error('Google Translate request failed');
+      }
+
+      async function googleTranslateText(text, sourceLang, targetLang) {
+        const clean = (text || '').trim();
+        if (!clean || sourceLang === targetLang) return clean;
+
+        const chunks = splitTextIntoChunks(clean, 1200);
+        const translatedChunks = [];
+
+        for (const chunk of chunks) {
+          const translated = await fetchGoogleTranslateChunk(chunk, sourceLang, targetLang);
+          translatedChunks.push(translated);
+        }
+
+        return translatedChunks.join('\n').trim();
+      }
+
+      function splitTextIntoChunks(text, maxLen) {
+        if (text.length <= maxLen) return [text];
+        const paragraphs = text.split(/\n+/);
+        const chunks = [];
+        let current = '';
+
+        for (const para of paragraphs) {
+          if ((current + '\n' + para).length > maxLen && current.length > 0) {
+            chunks.push(current.trim());
+            current = para;
+          } else {
+            current = current ? `${current}\n${para}` : para;
+          }
+        }
+        if (current.trim()) chunks.push(current.trim());
+        return chunks;
+      }
+
+      function getGroqApiKey() {
+        try {
+          return localStorage.getItem(GROQ_API_KEY_STORAGE) || '';
+        } catch (err) {
+          if (groqKeyStatus) groqKeyStatus.textContent = 'Browser storage is unavailable. Check your privacy settings.';
+          return '';
+        }
+      }
+
+      // Query Groq's /v1/models endpoint so we only use models enabled on your key
+      async function getAvailableGroqChatModels() {
+        if (Array.isArray(discoveredGroqModels) && discoveredGroqModels.length > 0) {
+          return discoveredGroqModels;
+        }
+
+        const apiKey = getGroqApiKey();
+        if (!apiKey) return FALLBACK_GROQ_MODELS;
+
+        try {
+          const res = await fetch(GROQ_MODELS_ENDPOINT, {
+            method: 'GET',
+            headers: {
+              'Authorization': `Bearer ${apiKey}`
+            }
+          });
+
+          if (res.ok) {
+            const payload = await res.json();
+            const rawList = Array.isArray(payload?.data) ? payload.data : [];
+
+            const nonChatPattern = /(whisper|tts|playai|guard|safeguard|embed|moderation|orpheus)/i;
+            const chatIds = rawList
+              .filter((m) => m && m.id && m.active !== false && !nonChatPattern.test(m.id))
+              .map((m) => m.id);
+
+            if (chatIds.length > 0) {
+              discoveredGroqModels = chatIds;
+              return chatIds;
+            }
+          }
+        } catch (_) {}
+
+        return FALLBACK_GROQ_MODELS;
+      }
+
+      function orderModelsForTier(availableModels, tier) {
+        const tierPreferences = {
+          pro: [
+            'llama-3.3-70b-versatile',
+            'openai/gpt-oss-120b',
+            'meta-llama/llama-4-maverick-17b-128e-instruct',
+            'meta-llama/llama-4-scout-17b-16e-instruct',
+            'qwen/qwen3-32b',
+            'llama-3.1-8b-instant',
+            'gemma2-9b-it'
+          ],
+          flash: [
+            'llama-3.1-8b-instant',
+            'openai/gpt-oss-20b',
+            'meta-llama/llama-4-scout-17b-16e-instruct',
+            'gemma2-9b-it',
+            'llama-3.3-70b-versatile'
+          ],
+          thinking: [
+            'qwen/qwen3-32b',
+            'qwen-qwq-32b',
+            'openai/gpt-oss-120b',
+            'deepseek-r1-distill-llama-70b',
+            'llama-3.3-70b-versatile',
+            'llama-3.1-8b-instant'
+          ]
+        };
+
+        const preferred = tierPreferences[tier] || tierPreferences.pro;
+        const ordered = [];
+
+        for (const pref of preferred) {
+          if (availableModels.includes(pref) && !ordered.includes(pref)) {
+            ordered.push(pref);
+          }
+        }
+        for (const id of availableModels) {
+          if (!ordered.includes(id)) {
+            ordered.push(id);
+          }
+        }
+        return ordered;
+      }
+
+      async function queryGroqAI(englishUserPrompt, tier) {
+        const apiKey = getGroqApiKey();
+        if (!apiKey) {
+          throw new Error('Add your Groq API key in Settings to start chatting.');
+        }
+
+        const systemPrompt = {
+          role: 'system',
+          content:
+            'You are Sherig (ཤེས་རིག), a warm, knowledgeable, and culturally respectful Bhutanese AI assistant. ' +
+            'Answer clearly and helpfully. Use a short heading and a few bullets or numbered steps when they make the answer easier to scan; use code fences for code. Keep simple answers conversational, avoid unnecessary formatting, and do not add a conclusion just to repeat the answer. Write in clear English because the answer may be translated into Dzongkha.'
+        };
+
+        const messagesPayload = [
+          systemPrompt,
+          ...conversationHistory.slice(-10),
+          { role: 'user', content: englishUserPrompt }
+        ];
+
+        const availableModels = await getAvailableGroqChatModels();
+        const candidateQueue = orderModelsForTier(availableModels, tier);
+        let lastError = null;
+
+        for (const modelId of candidateQueue) {
+          try {
+            const response = await fetch(GROQ_CHAT_ENDPOINT, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${apiKey}`
+              },
+              body: JSON.stringify({
+                model: modelId,
+                messages: messagesPayload,
+                temperature: 0.65,
+                max_tokens: 1024
+              })
+            });
+
+            if (!response.ok) {
+              const errData = await response.json().catch(() => ({}));
+              const errCode = errData?.error?.code || '';
+              const errMsg = errData?.error?.message || `HTTP ${response.status}`;
+
+              if (
+                response.status === 404 ||
+                response.status === 400 ||
+                errCode === 'model_not_found' ||
+                errCode === 'model_decommissioned'
+              ) {
+                if (Array.isArray(discoveredGroqModels)) {
+                  discoveredGroqModels = discoveredGroqModels.filter((m) => m !== modelId);
+                }
+                lastError = new Error(errMsg);
+                continue;
+              }
+
+              throw new Error(`Groq API error (${response.status}): ${errMsg}`);
+            }
+
+            const json = await response.json();
+            const rawContent = json?.choices?.[0]?.message?.content || '';
+
+            const badgeEl = document.getElementById('active-groq-model-badge');
+            if (badgeEl) badgeEl.textContent = `Groq · ${modelId}`;
+            if (modelBtn) modelBtn.title = `Active Groq model: ${modelId}`;
+
+            return rawContent.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+          } catch (err) {
+            lastError = err;
+            if (String(err.message || '').includes('(401)')) {
+              throw err;
+            }
+          }
+        }
+
+        throw lastError || new Error('No enabled chat models found on this Groq API key.');
+      }
+
+      /* =========================================================================
+         UI Elements & State
+         ========================================================================= */
+      const htmlEl = document.documentElement;
+      const chatFeed = document.getElementById('chat-feed');
+      const chatTitleText = document.getElementById('chat-title-text');
+      const chatTitleTextMobile = document.getElementById('chat-title-text-mobile');
+      const composerShell = document.getElementById('composer-shell');
+      const chatForm = document.getElementById('chat-form');
+      const chatInput = document.getElementById('chat-input');
+      const sendBtn = document.getElementById('send-btn');
+      const voiceBtn = document.getElementById('voice-btn');
+      const dzModePill = document.getElementById('dz-mode-pill');
+
+      // Model Selector Elements
+      const modelSelectorWrapper = document.getElementById('model-selector-wrapper');
+      const modelBtn = document.getElementById('model-btn');
+      const modelPopover = document.getElementById('model-popover');
+      const selectedModelLabel = document.getElementById('selected-model-label');
+      const modelOptions = document.querySelectorAll('.model-option');
+
+      // Top Controls & Popover Elements
+      const topControlsContainer = document.getElementById('top-controls-container');
+      const sherigBtn = document.getElementById('sherig-btn');
+      const settingsBtn = document.getElementById('settings-btn');
+      const accountBtn = document.getElementById('account-btn');
+      const settingsPopover = document.getElementById('settings-popover');
+      const accountPopover = document.getElementById('account-popover');
+      const themeDarkBtn = document.getElementById('theme-dark-btn');
+      const themeLightBtn = document.getElementById('theme-light-btn');
+      const sizeNormalBtn = document.getElementById('size-normal-btn');
+      const sizeLargeBtn = document.getElementById('size-large-btn');
+      const langAutoBtn = document.getElementById('lang-auto-btn');
+      const langDzBtn = document.getElementById('lang-dz-btn');
+      const clearChatBtn = document.getElementById('clear-chat-btn');
+      const groqApiKeyInput = document.getElementById('groq-api-key-input');
+      const saveGroqKeyBtn = document.getElementById('save-groq-key-btn');
+      const removeGroqKeyBtn = document.getElementById('remove-groq-key-btn');
+      const groqKeyStatus = document.getElementById('groq-key-status');
+      const btnPfpImg = document.getElementById('btn-pfp-img');
+      const menuPfpImg = document.getElementById('menu-pfp-img');
+      const pfpPicker = document.getElementById('pfp-picker');
+
+      function makeFallbackAvatar(bg1, bg2, initials) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="120" height="120" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#F2F2F2" font-family="system-ui,sans-serif" font-size="42" font-weight="600">${initials}</text></svg>`;
+        return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+      }
+
+      const pfpOptions = [
+        {
+          label: 'Portrait 1',
+          url: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=160&h=160&q=80',
+          fallback: makeFallbackAvatar('#2F80ED', '#1C1C1C', 'AR'),
+        },
+        {
+          label: 'Portrait 2',
+          url: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=160&h=160&q=80',
+          fallback: makeFallbackAvatar('#6366f1', '#151515', 'AR'),
+        },
+        {
+          label: 'Portrait 3',
+          url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&h=160&q=80',
+          fallback: makeFallbackAvatar('#0f766e', '#151515', 'AR'),
+        },
+        {
+          label: 'Portrait 4',
+          url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=160&h=160&q=80',
+          fallback: makeFallbackAvatar('#9f1239', '#151515', 'AR'),
+        },
+      ];
+      let selectedPfpIndex = 0;
+
+      // Ruler Scroll Indicator Elements
+      const scrollRuler = document.getElementById('scroll-ruler');
+      const MAX_VISIBLE_LINES = 10;
+      const POOL_SIZE = 14;
+      let rulerTrack = null;
+      let rulerLandmarksLayer = null;
+      let landmarkPool = [];
+      let isDraggingRuler = false;
+      let rulerRafPending = false;
+
+      let isTyping = false;
+      let isListeningVoice = false;
+      let recognitionInstance = null;
+      let pulseCleanupTimer = null;
+      let hasCustomTitle = false;
+      let currentModel = 'Sherig 2.5 Pro';
+      let currentTier = 'pro';
+      let currentTheme = 'dark'; // 'dark' | 'light'
+      let currentTextSize = 'normal'; // 'normal' | 'large'
+      let forceDzongkhaReply = true; // ALWAYS translate AI replies to Dzongkha by default
+
+      const starterMessages = [
+        {
+          role: 'ai',
+          text: 'ཀུ་ཟུ་བཟང་པོ། ང་ཤེས་རིག་ཨིན། ཁྱོད་ཀྱིས་ག་ཅི་འབད་རུང་འདྲི་བ་འདྲི་གནང་། ངེ་གིས་རྫོང་ཁ་ནང་ལན་རྐྱབ་འོང་།',
+          cachedEn: 'Kuzu Zangpo! I am Sherig. Ask me anything and I will answer you in Dzongkha.',
+          cachedDz: 'ཀུ་ཟུ་བཟང་པོ། ང་ཤེས་རིག་ཨིན། ཁྱོད་ཀྱིས་ག་ཅི་འབད་རུང་འདྲི་བ་འདྲི་གནང་། ངེ་གིས་རྫོང་ཁ་ནང་ལན་རྐྱབ་འོང་།',
+          isDz: true
+        }
+      ];
+
+      /* --- Top Header Chat Title Updater --- */
+      function setChatTitle(titleText, isCustom = false) {
+        const titleEls = [chatTitleText, chatTitleTextMobile].filter(Boolean);
+        if (!titleEls.length) return;
+
+        const clean = titleText.replace(/\s+/g, ' ').trim();
+        const formatted = clean.length > 48 ? `${clean.slice(0, 48).trim()}…` : clean;
+
+        titleEls.forEach((el) => {
+          el.style.opacity = '0';
+        });
+
+        setTimeout(() => {
+          titleEls.forEach((el) => {
+            el.textContent = formatted || 'New chat';
+            if (isCustom) {
+              el.classList.remove('text-[#77777E]', 'dark:text-[#A0A0A0]');
+              el.classList.add('text-[#111111]', 'dark:text-[#F2F2F2]');
+            } else {
+              el.classList.remove('text-[#111111]', 'dark:text-[#F2F2F2]');
+              el.classList.add('text-[#77777E]', 'dark:text-[#A0A0A0]');
+            }
+            el.style.opacity = '1';
+          });
+        }, 110);
+      }
+
+      /* --- One-Shot AI Border Sweep Trigger --- */
+      function triggerAiBorderPulse() {
+        if (pulseCleanupTimer) {
+          clearTimeout(pulseCleanupTimer);
+          pulseCleanupTimer = null;
+        }
+        composerShell.classList.remove('ai-pulse-active');
+        void composerShell.offsetWidth;
+        composerShell.classList.add('ai-pulse-active');
+
+        pulseCleanupTimer = setTimeout(() => {
+          composerShell.classList.remove('ai-pulse-active');
+          pulseCleanupTimer = null;
+        }, 1700);
+      }
+
+      function escapeHTML(str) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function renderInlineMarkdown(text) {
+        return text.replace(/`([^`]+)`|\*\*(.+?)\*\*|~~(.+?)~~|\*([^*\n]+)\*/g, (match, code, bold, strike, italic) => {
+          if (code !== undefined) return `<code>${code}</code>`;
+          if (bold !== undefined) return `<strong>${bold}</strong>`;
+          if (strike !== undefined) return `<del>${strike}</del>`;
+          if (italic !== undefined) return `<em>${italic}</em>`;
+          return match;
+        });
+      }
+
+      function renderAssistantText(text) {
+        const lines = text.split(/\r?\n/);
+        const blocks = [];
+        let paragraph = [];
+        let listType = '';
+        let codeLines = [];
+        let inCodeBlock = false;
+
+        const flushParagraph = () => {
+          if (paragraph.length) {
+            blocks.push(`<p>${renderInlineMarkdown(paragraph.join(' '))}</p>`);
+            paragraph = [];
+          }
+        };
+        const closeList = () => {
+          if (listType) {
+            blocks.push(`</${listType}>`);
+            listType = '';
+          }
+        };
+
+        for (const line of lines) {
+          if (/^\s*```/.test(line)) {
+            flushParagraph();
+            closeList();
+            if (inCodeBlock) {
+              blocks.push(`<pre><code>${escapeHTML(codeLines.join('\n'))}</code></pre>`);
+              codeLines = [];
+            }
+            inCodeBlock = !inCodeBlock;
+            continue;
+          }
+          if (inCodeBlock) {
+            codeLines.push(line);
+            continue;
+          }
+          if (!line.trim()) {
+            flushParagraph();
+            closeList();
+            continue;
+          }
+
+          const heading = line.match(/^(#{1,3})\s+(.+)$/);
+          const listItem = line.match(/^\s*(?:([-*])|(\d+)\.)\s+(.+)$/);
+          if (heading) {
+            flushParagraph();
+            closeList();
+            const level = heading[1].length;
+            blocks.push(`<h${level}>${renderInlineMarkdown(escapeHTML(heading[2]))}</h${level}>`);
+          } else if (listItem) {
+            flushParagraph();
+            const nextListType = listItem[2] ? 'ol' : 'ul';
+            if (listType !== nextListType) {
+              closeList();
+              blocks.push(`<${nextListType}>`);
+              listType = nextListType;
+            }
+            blocks.push(`<li>${renderInlineMarkdown(escapeHTML(listItem[3]))}</li>`);
+          } else {
+            closeList();
+            paragraph.push(escapeHTML(line));
+          }
+        }
+
+        flushParagraph();
+        closeList();
+        if (inCodeBlock) blocks.push(`<pre><code>${escapeHTML(codeLines.join('\n'))}</code></pre>`);
+        return blocks.join('');
+      }
+
+      // Generous, crisp sizing especially tailored for Dzongkha / Tibetan script legibility
+      function getMessageTextClass(role, isDz = false) {
+        if (role === 'user') {
+          if (isDz) {
+            return currentTextSize === 'large'
+              ? 'font-dz font-semibold text-[30px] leading-[1.85]'
+              : 'font-dz font-semibold text-[26px] leading-[1.8]';
+          }
+          return currentTextSize === 'large'
+            ? 'font-sans font-semibold tracking-[-0.015em] text-[26px] leading-[1.45]'
+            : 'font-sans font-semibold tracking-[-0.015em] text-[23px] leading-[1.48]';
+        }
+
+        if (isDz) {
+          return currentTextSize === 'large'
+            ? 'font-dz font-normal text-[26px] leading-[2.15]'
+            : 'font-dz font-normal text-[22px] leading-[2.05]';
+        }
+
+        return currentTextSize === 'large'
+          ? 'font-serif text-[19px] leading-[1.85]'
+          : 'font-serif text-[17.5px] leading-[1.8]';
+      }
+
+      function applyBubbleTypography(el, role, isDz) {
+        el.className = `msg-bubble w-full ${role === 'ai' ? 'assistant-content' : ''} ${role === 'user' ? 'pt-1' : ''} text-[#111111] dark:text-[#F2F2F2] ${getMessageTextClass(role, isDz)} break-words`;
+      }
+
+      /* --- PFP Selection Logic --- */
+      function applyPfp(index) {
+        selectedPfpIndex = index;
+        const opt = pfpOptions[index];
+
+        [btnPfpImg, menuPfpImg].forEach((imgEl) => {
+          imgEl.onerror = function () {
+            this.onerror = null;
+            this.src = opt.fallback;
+          };
+          imgEl.src = opt.url;
+        });
+
+        const thumbs = pfpPicker.querySelectorAll('button[data-pfp-index]');
+        thumbs.forEach((btn) => {
+          const isSelected = Number(btn.dataset.pfpIndex) === index;
+          btn.classList.toggle('ring-2', isSelected);
+          btn.classList.toggle('ring-[#2F80ED]', isSelected);
+          btn.classList.toggle('opacity-100', isSelected);
+          btn.classList.toggle('opacity-65', !isSelected);
+        });
+      }
+
+      function buildPfpPicker() {
+        pfpPicker.innerHTML = '';
+        pfpOptions.forEach((opt, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.pfpIndex = String(idx);
+          btn.setAttribute('aria-label', `Select ${opt.label}`);
+          btn.className =
+            'w-10 h-10 rounded-full overflow-hidden bg-[#E8E8EB] dark:bg-[#1C1C1C] border border-[#E8E8EB] dark:border-[#262626] ring-offset-2 ring-offset-[#F5F6F7] dark:ring-offset-[#151515] hover:opacity-100 active:scale-95 transition-transform duration-150 cursor-pointer';
+
+          const img = document.createElement('img');
+          img.alt = opt.label;
+          img.className = 'w-full h-full object-cover';
+          img.onerror = function () {
+            this.onerror = null;
+            this.src = opt.fallback;
+          };
+          img.src = opt.url;
+
+          btn.appendChild(img);
+          btn.addEventListener('click', () => applyPfp(idx));
+          pfpPicker.appendChild(btn);
+        });
+
+        applyPfp(selectedPfpIndex);
+      }
+
+      function appendMessage(role, text, animate = true, meta = {}) {
+        const isDz = Boolean(meta.isDz) || containsDzongkhaScript(text);
+
+        const wrapper = document.createElement('div');
+        wrapper.dataset.role = role;
+        wrapper.className = `chat-turn flex w-full justify-start ${animate ? 'animate-msg-in' : ''}`;
+
+        const column = document.createElement('div');
+        column.className = 'w-full max-w-[94%] space-y-3';
+
+        const messageEl = document.createElement('div');
+        messageEl.dataset.role = role;
+        messageEl.dataset.currentText = text;
+        messageEl.dataset.cachedEn = meta.cachedEn || (!isDz ? text : '');
+        messageEl.dataset.cachedDz = meta.cachedDz || (isDz ? text : '');
+        messageEl.dataset.showingDz = isDz ? 'true' : 'false';
+
+        applyBubbleTypography(messageEl, role, isDz);
+        messageEl.innerHTML = role === 'ai'
+          ? renderAssistantText(text)
+          : escapeHTML(text).replace(/\n/g, '<br>');
+        column.appendChild(messageEl);
+
+        if (role === 'user') {
+          if (!hasCustomTitle) {
+            hasCustomTitle = true;
+            setChatTitle(text, true);
+          }
+        } else {
+          // Copy + Live Google Translate (English <-> Dzongkha) pill buttons
+          const actionsBar = document.createElement('div');
+          actionsBar.className = 'flex items-center gap-2.5 pt-0.5';
+
+          const pillBaseClass =
+            'h-9 px-3.5 rounded-full inline-flex items-center gap-2 text-[13px] font-medium bg-[#F5F6F7] dark:bg-[#1C1C1C] border border-[#E8E8EB] dark:border-[#262626] text-[#111111] dark:text-[#F2F2F2] shadow-2xs hover:bg-[#E8E8EB]/80 dark:hover:bg-[#262626]/90 hover:border-[#77777E]/30 dark:hover:border-[#A0A0A0]/30 active:scale-95 transition-transform duration-150 cursor-pointer select-none';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.setAttribute('aria-label', 'Copy response');
+          copyBtn.className = pillBaseClass;
+
+          const copyDefaultHtml = `
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[#77777E] dark:text-[#A0A0A0]">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+            </svg>
+            <span>Copy</span>
+          `;
+          const copyDoneHtml = `
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2F80ED" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span class="text-[#2F80ED]">Copied</span>
+          `;
+          copyBtn.innerHTML = copyDefaultHtml;
+
+          copyBtn.addEventListener('click', async () => {
+            const currentText = messageEl.dataset.currentText || '';
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(currentText);
+              }
+            } catch (_) {}
+            copyBtn.innerHTML = copyDoneHtml;
+            copyBtn.classList.add('!border-[#2F80ED]/60');
+            setTimeout(() => {
+              copyBtn.innerHTML = copyDefaultHtml;
+              copyBtn.classList.remove('!border-[#2F80ED]/60');
+            }, 1300);
+          });
+
+          const translateBtn = document.createElement('button');
+          translateBtn.type = 'button';
+          translateBtn.setAttribute('aria-label', 'Switch between Dzongkha and English');
+          translateBtn.setAttribute('aria-pressed', String(isDz));
+          translateBtn.className = pillBaseClass;
+
+          const translateIconSvg = `
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[#77777E] dark:text-[#A0A0A0]">
+              <path d="m5 8 6 6"/>
+              <path d="m4 14 6-6 2-3"/>
+              <path d="M2 5h12"/>
+              <path d="M7 2h1"/>
+              <path d="m22 22-5-10-5 10"/>
+              <path d="M14 18h6"/>
+            </svg>
+          `;
+          const translateActiveIconSvg = `
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2F80ED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m5 8 6 6"/>
+              <path d="m4 14 6-6 2-3"/>
+              <path d="M2 5h12"/>
+              <path d="M7 2h1"/>
+              <path d="m22 22-5-10-5 10"/>
+              <path d="M14 18h6"/>
+            </svg>
+          `;
+
+          const getTranslateLabel = (currentlyShowingDz) =>
+            currentlyShowingDz ? 'Show English' : 'རྫོང་ཁ (Dzongkha)';
+          translateBtn.innerHTML = `${translateIconSvg}<span>${getTranslateLabel(isDz)}</span>`;
+
+          let isTranslatingMsg = false;
+          translateBtn.addEventListener('click', async () => {
+            if (isTranslatingMsg) return;
+            const currentlyDz = messageEl.dataset.showingDz === 'true';
+            const targetIsDz = !currentlyDz;
+
+            isTranslatingMsg = true;
+            translateBtn.disabled = true;
+            translateBtn.innerHTML = `${translateActiveIconSvg}<span>Translating…</span>`;
+
+            try {
+              let nextText = targetIsDz ? messageEl.dataset.cachedDz : messageEl.dataset.cachedEn;
+              if (!nextText) {
+                const sourceText = messageEl.dataset.currentText || '';
+                nextText = await googleTranslateText(
+                  sourceText,
+                  currentlyDz ? 'dz' : 'en',
+                  targetIsDz ? 'dz' : 'en'
+                );
+                if (targetIsDz) {
+                  messageEl.dataset.cachedDz = nextText;
+                } else {
+                  messageEl.dataset.cachedEn = nextText;
+                }
+              }
+
+              messageEl.dataset.showingDz = String(targetIsDz);
+              messageEl.dataset.currentText = nextText;
+              applyBubbleTypography(messageEl, 'ai', targetIsDz || containsDzongkhaScript(nextText));
+              messageEl.innerHTML = renderAssistantText(nextText);
+
+              translateBtn.setAttribute('aria-pressed', String(targetIsDz));
+              translateBtn.innerHTML = `${translateIconSvg}<span>${getTranslateLabel(targetIsDz)}</span>`;
+              scheduleRulerUpdate();
+            } catch (err) {
+              translateBtn.innerHTML = `${translateIconSvg}<span>Retry translate</span>`;
+            } finally {
+              isTranslatingMsg = false;
+              translateBtn.disabled = false;
+            }
+          });
+
+          actionsBar.appendChild(copyBtn);
+          actionsBar.appendChild(translateBtn);
+          column.appendChild(actionsBar);
+        }
+
+        wrapper.appendChild(column);
+        chatFeed.appendChild(wrapper);
+        scrollToBottom(true);
+        scheduleRulerUpdate();
+      }
+
+      function showTypingIndicator(statusLabel = '') {
+        let wrapper = document.getElementById('typing-indicator');
+        if (!wrapper) {
+          wrapper = document.createElement('div');
+          wrapper.id = 'typing-indicator';
+          wrapper.className = 'flex w-full justify-start animate-msg-in';
+
+          const dotsBox = document.createElement('div');
+          dotsBox.className = 'flex items-center gap-2 py-2 px-1';
+          dotsBox.innerHTML = `
+            <span class="w-2 h-2 rounded-full bg-[#77777E] dark:bg-[#A0A0A0] animate-dot-1"></span>
+            <span class="w-2 h-2 rounded-full bg-[#77777E] dark:bg-[#A0A0A0] animate-dot-2"></span>
+            <span class="w-2 h-2 rounded-full bg-[#77777E] dark:bg-[#A0A0A0] animate-dot-3"></span>
+            <span id="typing-status-label" class="font-dz text-[14px] text-[#77777E] dark:text-[#A0A0A0] pl-1"></span>
+          `;
+
+          wrapper.appendChild(dotsBox);
+          chatFeed.appendChild(wrapper);
+        }
+
+        const labelEl = document.getElementById('typing-status-label');
+        if (labelEl) labelEl.textContent = statusLabel;
+
+        scrollToBottom(true);
+        scheduleRulerUpdate();
+      }
+
+      function removeTypingIndicator() {
+        const el = document.getElementById('typing-indicator');
+        if (el) el.remove();
+      }
+
+      function scrollToBottom(instant = false) {
+        if (instant) {
+          chatFeed.scrollTop = chatFeed.scrollHeight;
+        } else {
+          chatFeed.scrollTo({
+            top: chatFeed.scrollHeight,
+            behavior: 'smooth',
+          });
+        }
+      }
+
+      /* --- Virtual Sliding Window Ruler --- */
+      function buildScrollRuler() {
+        scrollRuler.innerHTML = '';
+        landmarkPool = [];
+
+        rulerTrack = document.createElement('div');
+        rulerTrack.className = 'relative w-full h-full py-2';
+
+        rulerLandmarksLayer = document.createElement('div');
+        rulerLandmarksLayer.className = 'pointer-events-none absolute inset-x-0 top-2 bottom-2 overflow-hidden';
+        rulerTrack.appendChild(rulerLandmarksLayer);
+
+        for (let i = 0; i < POOL_SIZE; i++) {
+          const line = document.createElement('span');
+          line.style.width = '10px';
+          line.style.opacity = '0';
+          line.className =
+            'ruler-landmark absolute top-0 right-0 block h-[2px] rounded-full bg-[#77777E]/60 dark:bg-[#A0A0A0]/60';
+          rulerLandmarksLayer.appendChild(line);
+          landmarkPool.push(line);
+        }
+
+        scrollRuler.appendChild(rulerTrack);
+      }
+
+      function scheduleRulerUpdate() {
+        if (rulerRafPending) return;
+        rulerRafPending = true;
+        requestAnimationFrame(() => {
+          rulerRafPending = false;
+          renderScrollRuler();
+        });
+      }
+
+      function renderScrollRuler() {
+        if (!rulerTrack || !rulerLandmarksLayer) return;
+
+        const scrollHeight = chatFeed.scrollHeight;
+        const clientHeight = chatFeed.clientHeight;
+        const maxScroll = scrollHeight - clientHeight;
+        const isScrollable = maxScroll > 4;
+
+        const userTurns = chatFeed.querySelectorAll('.chat-turn[data-role="user"]');
+        const totalTurns = userTurns.length;
+        const virtualCount = Math.max(MAX_VISIBLE_LINES, totalTurns);
+
+        scrollRuler.style.opacity = '1';
+        scrollRuler.style.pointerEvents = isScrollable ? 'auto' : 'none';
+
+        const progress = isScrollable
+          ? Math.min(1, Math.max(0, chatFeed.scrollTop / maxScroll))
+          : 0;
+
+        scrollRuler.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+
+        let activeIndex = progress * (virtualCount - 1);
+
+        if (totalTurns > MAX_VISIBLE_LINES) {
+          const focusY = chatFeed.scrollTop + progress * clientHeight;
+          const turnCenters = new Array(totalTurns);
+          for (let i = 0; i < totalTurns; i++) {
+            turnCenters[i] = userTurns[i].offsetTop + userTurns[i].offsetHeight * 0.5;
+          }
+
+          if (focusY <= turnCenters[0]) {
+            activeIndex = 0;
+          } else if (focusY >= turnCenters[totalTurns - 1]) {
+            activeIndex = totalTurns - 1;
+          } else {
+            for (let i = 0; i < totalTurns - 1; i++) {
+              if (focusY >= turnCenters[i] && focusY <= turnCenters[i + 1]) {
+                const segLen = Math.max(1, turnCenters[i + 1] - turnCenters[i]);
+                activeIndex = i + (focusY - turnCenters[i]) / segLen;
+                break;
+              }
+            }
+          }
+        }
+
+        const innerTrackHeight = Math.max(1, (rulerTrack.clientHeight || 260) - 16);
+        const padTop = innerTrackHeight * 0.10;
+        const padBottom = innerTrackHeight * 0.90;
+        const usableSpan = padBottom - padTop;
+        const slotGap = usableSpan / (MAX_VISIBLE_LINES - 1);
+
+        let windowStart = 0;
+        const originY = padTop;
+
+        if (virtualCount > MAX_VISIBLE_LINES) {
+          const maxWindowStart = virtualCount - MAX_VISIBLE_LINES;
+          const normActive = activeIndex / (virtualCount - 1);
+          windowStart = normActive * maxWindowStart;
+        }
+
+        const activeY = originY + (activeIndex - windowStart) * slotGap;
+
+        const firstIdx = Math.max(0, Math.floor(windowStart) - 1);
+        const lastIdx = Math.min(virtualCount - 1, Math.ceil(windowStart + (MAX_VISIBLE_LINES - 1)) + 1);
+
+        const baseWidth = 10;
+        const maxWidth = 22;
+        const reachRadius = slotGap * 1.15;
+        const fadeMargin = slotGap * 1.15;
+
+        const usedSlots = new Array(POOL_SIZE).fill(false);
+
+        for (let i = firstIdx; i <= lastIdx; i++) {
+          const slot = i % POOL_SIZE;
+          usedSlots[slot] = true;
+          const el = landmarkPool[slot];
+
+          const y = originY + (i - windowStart) * slotGap;
+
+          let edgeOpacity = 1;
+          if (virtualCount > MAX_VISIBLE_LINES) {
+            if (y < padTop) {
+              edgeOpacity = Math.max(0, 1 - (padTop - y) / fadeMargin);
+            } else if (y > padBottom) {
+              edgeOpacity = Math.max(0, 1 - (y - padBottom) / fadeMargin);
+            }
+          }
+
+          const dist = Math.abs(activeY - y);
+          let factor = 0;
+          if (isScrollable && dist < reachRadius) {
+            const u = 1 - dist / reachRadius;
+            factor = u * u * (3 - 2 * u);
+          }
+
+          const width = baseWidth + (maxWidth - baseWidth) * factor;
+          el.style.transform = `translate3d(0, ${(y - 1).toFixed(2)}px, 0)`;
+          el.style.width = `${width.toFixed(1)}px`;
+          el.style.opacity = edgeOpacity.toFixed(3);
+
+          if (factor >= 0.65) {
+            el.classList.add('bg-[#2F80ED]');
+            el.classList.remove('bg-[#77777E]/60', 'dark:bg-[#A0A0A0]/60');
+          } else {
+            el.classList.remove('bg-[#2F80ED]');
+            el.classList.add('bg-[#77777E]/60', 'dark:bg-[#A0A0A0]/60');
+          }
+        }
+
+        for (let s = 0; s < POOL_SIZE; s++) {
+          if (!usedSlots[s]) {
+            landmarkPool[s].style.opacity = '0';
+          }
+        }
+      }
+
+      function scrubChatFromClientY(clientY) {
+        if (!rulerTrack) return;
+        const rect = rulerTrack.getBoundingClientRect();
+        const pad = 8;
+        const innerHeight = Math.max(1, rect.height - pad * 2);
+        const activeStart = rect.top + pad + innerHeight * 0.10;
+        const activeSpan = Math.max(1, innerHeight * 0.80);
+        const ratio = Math.min(1, Math.max(0, (clientY - activeStart) / activeSpan));
+        const maxScroll = chatFeed.scrollHeight - chatFeed.clientHeight;
+        if (maxScroll > 0) {
+          chatFeed.scrollTop = ratio * maxScroll;
+        }
+      }
+
+      function syncInputState() {
+        const hasText = chatInput.value.trim().length > 0;
+        sendBtn.disabled = !hasText || isTyping;
+      }
+
+      /* --- Live Groq + Google Translate Dzongkha Pipeline --- */
+      async function handleSendMessage(e) {
+        if (e) e.preventDefault();
+        const rawUserText = chatInput.value.trim();
+        if (!rawUserText || isTyping) return;
+
+        stopVoiceListening();
+        const userTypedDzongkha = containsDzongkhaScript(rawUserText);
+
+        appendMessage('user', rawUserText, true, { isDz: userTypedDzongkha });
+        chatInput.value = '';
+        isTyping = true;
+        syncInputState();
+
+        try {
+          let englishPrompt = rawUserText;
+
+          if (userTypedDzongkha) {
+            showTypingIndicator('Translating Dzongkha…');
+            englishPrompt = await googleTranslateText(rawUserText, 'dz', 'en');
+          }
+
+          showTypingIndicator('Thinking…');
+          const englishReply = await queryGroqAI(englishPrompt, currentTier);
+
+          conversationHistory.push({ role: 'user', content: englishPrompt });
+          conversationHistory.push({ role: 'assistant', content: englishReply });
+
+          if (forceDzongkhaReply) {
+            showTypingIndicator('རྫོང་ཁ་ནང་སྐད་སྒྱུར་འབད་དོ…');
+            const dzongkhaReply = await googleTranslateText(englishReply, 'en', 'dz');
+
+            removeTypingIndicator();
+            appendMessage('ai', dzongkhaReply, true, {
+              isDz: true,
+              cachedEn: englishReply,
+              cachedDz: dzongkhaReply
+            });
+          } else {
+            removeTypingIndicator();
+            appendMessage('ai', englishReply, true, {
+              isDz: false,
+              cachedEn: englishReply,
+              cachedDz: ''
+            });
+          }
+        } catch (err) {
+          removeTypingIndicator();
+          const errMsg = `Sorry, I couldn't complete that request (${err.message || 'network error'}). Please try again.`;
+          appendMessage('ai', errMsg, true, { isDz: false, cachedEn: errMsg });
+        } finally {
+          isTyping = false;
+          syncInputState();
+        }
+      }
+
+      function initStarterChat() {
+        chatFeed.innerHTML = '';
+        conversationHistory = [];
+        hasCustomTitle = false;
+        [chatTitleText, chatTitleTextMobile].filter(Boolean).forEach((el) => {
+          el.textContent = 'New chat';
+          el.classList.remove('text-[#111111]', 'dark:text-[#F2F2F2]');
+          el.classList.add('text-[#77777E]', 'dark:text-[#A0A0A0]');
+        });
+        starterMessages.forEach((msg) =>
+          appendMessage(msg.role, msg.text, false, {
+            isDz: msg.isDz,
+            cachedEn: msg.cachedEn,
+            cachedDz: msg.cachedDz
+          })
+        );
+        scrollToBottom(true);
+        scheduleRulerUpdate();
+      }
+
+      /* --- Real Web Speech API Voice Input --- */
+      function stopVoiceListening() {
+        isListeningVoice = false;
+        if (recognitionInstance) {
+          try {
+            recognitionInstance.stop();
+          } catch (_) {}
+          recognitionInstance = null;
+        }
+        voiceBtn.setAttribute('aria-pressed', 'false');
+        voiceBtn.classList.remove('!text-[#2F80ED]', '!border-[#2F80ED]/60', 'animate-pulse');
+        chatInput.placeholder = forceDzongkhaReply
+          ? 'རྫོང་ཁ་ནང་འདྲི་བ་འདྲི་གནང་… (Ask in Dzongkha or English)'
+          : 'Ask Sherig in English or Dzongkha...';
+      }
+
+      function toggleVoiceListening() {
+        if (isListeningVoice) {
+          stopVoiceListening();
+          return;
+        }
+        closeAllPopovers();
+        triggerAiBorderPulse();
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          chatInput.placeholder = 'Voice not supported in this browser — type your message';
+          chatInput.focus();
+          return;
+        }
+
+        isListeningVoice = true;
+        voiceBtn.setAttribute('aria-pressed', 'true');
+        voiceBtn.classList.add('!text-[#2F80ED]', '!border-[#2F80ED]/60', 'animate-pulse');
+        chatInput.placeholder = 'Listening...';
+        chatInput.focus();
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        recognitionInstance = recognition;
+
+        recognition.onresult = (event) => {
+          const transcript = event?.results?.[0]?.[0]?.transcript || '';
+          if (transcript) {
+            chatInput.value = chatInput.value ? `${chatInput.value.trim()} ${transcript}` : transcript;
+            syncInputState();
+          }
+        };
+
+        recognition.onerror = () => {
+          stopVoiceListening();
+        };
+
+        recognition.onend = () => {
+          stopVoiceListening();
+        };
+
+        try {
+          recognition.start();
+        } catch (_) {
+          stopVoiceListening();
+        }
+      }
+
+      /* --- Model Selector Logic --- */
+      function selectModel(modelName, tier) {
+        currentModel = modelName;
+        if (tier) currentTier = tier;
+        selectedModelLabel.textContent = modelName;
+        modelOptions.forEach((optBtn) => {
+          const isMatch = optBtn.dataset.model === modelName;
+          const check = optBtn.querySelector('.model-check');
+          if (check) {
+            check.classList.toggle('hidden', !isMatch);
+          }
+        });
+        setPopoverState('model', false);
+      }
+
+      /* --- Dzongkha Reply Mode Sync --- */
+      function setDzongkhaReplyMode(enabled) {
+        forceDzongkhaReply = enabled;
+        dzModePill.setAttribute('aria-pressed', String(enabled));
+        if (enabled) {
+          dzModePill.classList.add('!text-[#2F80ED]', '!border-[#2F80ED]/60', 'bg-[#2F80ED]/10');
+          dzModePill.classList.remove('text-[#77777E]', 'dark:text-[#A0A0A0]');
+          chatInput.placeholder = 'རྫོང་ཁ་ནང་འདྲི་བ་འདྲི་གནང་… (Ask in Dzongkha or English)';
+        } else {
+          dzModePill.classList.remove('!text-[#2F80ED]', '!border-[#2F80ED]/60', 'bg-[#2F80ED]/10');
+          dzModePill.classList.add('text-[#77777E]', 'dark:text-[#A0A0A0]');
+          chatInput.placeholder = 'Ask Sherig in English...';
+        }
+        updateSegmentedButtonStyles();
+      }
+
+      /* --- Popovers & Preferences Logic --- */
+      function setPopoverState(menuName, shouldOpen) {
+        let targetPopover = null;
+        let targetBtn = null;
+
+        if (menuName === 'settings') {
+          targetPopover = settingsPopover;
+          targetBtn = settingsBtn;
+        } else if (menuName === 'account') {
+          targetPopover = accountPopover;
+          targetBtn = accountBtn;
+        } else if (menuName === 'model') {
+          targetPopover = modelPopover;
+          targetBtn = modelBtn;
+        }
+
+        if (!targetPopover || !targetBtn) return;
+
+        if (shouldOpen) {
+          targetPopover.classList.remove('hidden');
+          targetBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          targetPopover.classList.add('hidden');
+          targetBtn.setAttribute('aria-expanded', 'false');
+        }
+      }
+
+      function closeAllPopovers() {
+        setPopoverState('settings', false);
+        setPopoverState('account', false);
+        setPopoverState('model', false);
+      }
+
+      function toggleMenu(menuName) {
+        const map = {
+          settings: settingsPopover,
+          account: accountPopover,
+          model: modelPopover,
+        };
+        const popover = map[menuName];
+        const isCurrentlyHidden = popover.classList.contains('hidden');
+
+        closeAllPopovers();
+        if (isCurrentlyHidden) {
+          setPopoverState(menuName, true);
+        }
+      }
+
+      function updateSegmentedButtonStyles() {
+        const activeClasses = ['bg-[#F5F6F7]', 'dark:bg-[#1C1C1C]', 'text-[#111111]', 'dark:text-[#F2F2F2]', 'border', 'border-[#E8E8EB]', 'dark:border-[#262626]'];
+        const inactiveClasses = ['text-[#77777E]', 'dark:text-[#A0A0A0]', 'hover:text-[#111111]', 'dark:hover:text-[#F2F2F2]', 'border', 'border-transparent'];
+
+        [
+          { btn: themeDarkBtn, active: currentTheme === 'dark' },
+          { btn: themeLightBtn, active: currentTheme === 'light' },
+          { btn: sizeNormalBtn, active: currentTextSize === 'normal' },
+          { btn: sizeLargeBtn, active: currentTextSize === 'large' },
+          { btn: langDzBtn, active: forceDzongkhaReply },
+          { btn: langAutoBtn, active: !forceDzongkhaReply },
+        ].forEach(({ btn, active }) => {
+          btn.classList.remove(...activeClasses, ...inactiveClasses);
+          btn.classList.add(...(active ? activeClasses : inactiveClasses));
+        });
+      }
+
+      function setTheme(theme) {
+        if (currentTheme === theme) return;
+        currentTheme = theme;
+
+        htmlEl.classList.add('theme-switching');
+        if (theme === 'dark') {
+          htmlEl.classList.add('dark');
+        } else {
+          htmlEl.classList.remove('dark');
+        }
+        updateSegmentedButtonStyles();
+
+        void htmlEl.offsetHeight;
+        requestAnimationFrame(() => {
+          htmlEl.classList.remove('theme-switching');
+        });
+      }
+
+      function setTextSize(size) {
+        currentTextSize = size;
+        const bubbles = chatFeed.querySelectorAll('.msg-bubble');
+        bubbles.forEach((el) => {
+          const role = el.dataset.role || 'ai';
+          const isDz = el.dataset.showingDz === 'true' || containsDzongkhaScript(el.dataset.currentText || '');
+          applyBubbleTypography(el, role, isDz);
+        });
+
+        chatInput.classList.remove('text-[18px]', 'text-[21px]');
+        chatInput.classList.add(size === 'large' ? 'text-[21px]' : 'text-[18px]');
+
+        updateSegmentedButtonStyles();
+        scrollToBottom();
+        scheduleRulerUpdate();
+      }
+
+      function clearChat() {
+        isTyping = false;
+        stopVoiceListening();
+        removeTypingIndicator();
+        conversationHistory = [];
+        chatFeed.innerHTML = '';
+        hasCustomTitle = false;
+        setChatTitle('New chat', false);
+        appendMessage(
+          'ai',
+          'གཙང་སྦྲ་བཟོ་ཚར་ཡི། ད་རུང་ག་ཅི་གྲོགས་རམ་དགོཔ་སྨོ?',
+          true,
+          {
+            isDz: true,
+            cachedEn: 'Chat cleared. How can I help you?',
+            cachedDz: 'གཙང་སྦྲ་བཟོ་ཚར་ཡི། ད་རུང་ག་ཅི་གྲོགས་རམ་དགོཔ་སྨོ?'
+          }
+        );
+        syncInputState();
+        closeAllPopovers();
+        chatInput.focus();
+        scheduleRulerUpdate();
+      }
+
+      // Scroll Ruler Listeners
+      chatFeed.addEventListener('scroll', scheduleRulerUpdate, { passive: true });
+      window.addEventListener('resize', scheduleRulerUpdate, { passive: true });
+
+      scrollRuler.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        isDraggingRuler = true;
+        scrollRuler.setPointerCapture(e.pointerId);
+        scrubChatFromClientY(e.clientY);
+      });
+
+      scrollRuler.addEventListener('pointermove', (e) => {
+        if (!isDraggingRuler) return;
+        scrubChatFromClientY(e.clientY);
+      });
+
+      function stopRulerDrag(e) {
+        if (!isDraggingRuler) return;
+        isDraggingRuler = false;
+        if (e && scrollRuler.hasPointerCapture(e.pointerId)) {
+          scrollRuler.releasePointerCapture(e.pointerId);
+        }
+      }
+
+      scrollRuler.addEventListener('pointerup', stopRulerDrag);
+      scrollRuler.addEventListener('pointercancel', stopRulerDrag);
+
+      scrollRuler.addEventListener('keydown', (e) => {
+        const step = 80;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          chatFeed.scrollTop += step;
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          chatFeed.scrollTop -= step;
+        }
+      });
+
+      chatInput.addEventListener('pointerdown', triggerAiBorderPulse);
+      chatInput.addEventListener('focus', triggerAiBorderPulse);
+
+      sherigBtn.addEventListener('click', () => {
+        closeAllPopovers();
+        chatInput.focus();
+      });
+
+      settingsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleMenu('settings');
+      });
+
+      saveGroqKeyBtn.addEventListener('click', () => {
+        const apiKey = groqApiKeyInput.value.trim();
+        if (!apiKey) {
+          groqKeyStatus.textContent = 'Paste your Groq API key first.';
+          groqApiKeyInput.focus();
+          return;
+        }
+
+        try {
+          localStorage.setItem(GROQ_API_KEY_STORAGE, apiKey);
+          discoveredGroqModels = null;
+          groqApiKeyInput.value = '';
+          groqKeyStatus.textContent = 'Key saved in this browser. You can start chatting.';
+        } catch (err) {
+          groqKeyStatus.textContent = 'Could not save the key. Check your browser storage settings.';
+        }
+      });
+
+      removeGroqKeyBtn.addEventListener('click', () => {
+        try {
+          localStorage.removeItem(GROQ_API_KEY_STORAGE);
+          discoveredGroqModels = null;
+          groqApiKeyInput.value = '';
+          groqKeyStatus.textContent = 'Saved key removed from this browser.';
+        } catch (err) {
+          groqKeyStatus.textContent = 'Could not remove the key. Check your browser storage settings.';
+        }
+      });
+
+      accountBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleMenu('account');
+      });
+
+      modelBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleMenu('model');
+      });
+
+      modelOptions.forEach((optBtn) => {
+        optBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectModel(optBtn.dataset.model, optBtn.dataset.tier);
+        });
+      });
+
+      dzModePill.addEventListener('click', () => {
+        setDzongkhaReplyMode(!forceDzongkhaReply);
+        chatInput.focus();
+      });
+
+      voiceBtn.addEventListener('click', toggleVoiceListening);
+
+      document.querySelectorAll('.account-menu-item').forEach((btn) => {
+        btn.addEventListener('click', () => closeAllPopovers());
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!topControlsContainer.contains(e.target) && !modelSelectorWrapper.contains(e.target)) {
+          closeAllPopovers();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeAllPopovers();
+          stopVoiceListening();
+        }
+      });
+
+      themeDarkBtn.addEventListener('click', () => setTheme('dark'));
+      themeLightBtn.addEventListener('click', () => setTheme('light'));
+      sizeNormalBtn.addEventListener('click', () => setTextSize('normal'));
+      sizeLargeBtn.addEventListener('click', () => setTextSize('large'));
+      langAutoBtn.addEventListener('click', () => setDzongkhaReplyMode(false));
+      langDzBtn.addEventListener('click', () => setDzongkhaReplyMode(true));
+      clearChatBtn.addEventListener('click', clearChat);
+
+      chatInput.addEventListener('input', syncInputState);
+
+      chatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleSendMessage();
+        }
+      });
+
+      chatForm.addEventListener('submit', handleSendMessage);
+
+      if (getGroqApiKey()) {
+        groqKeyStatus.textContent = 'A key is saved in this browser.';
+      }
+      getAvailableGroqChatModels();
+
+      buildPfpPicker();
+      buildScrollRuler();
+      initStarterChat();
+      setDzongkhaReplyMode(true);
+      syncInputState();
+    })();
+  </script>
+</body>
+</html>
